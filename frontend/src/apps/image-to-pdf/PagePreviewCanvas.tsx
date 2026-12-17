@@ -60,7 +60,7 @@ export function PagePreviewCanvas({
           </Badge>
           <span className="text-xs text-slate-500 dark:text-slate-400">
             {isFitMode
-              ? "Auto-Fit Full Width"
+              ? "Auto-Fit · Fill Frame"
               : `${isLandscape ? "Landscape" : "Portrait"} • ${settings.pageSize.toUpperCase()}`}
           </span>
         </div>
@@ -149,22 +149,16 @@ export function PagePreviewCanvas({
 
           {/* Main Image Viewport + Watermark */}
           <div
-            className="relative flex flex-1 items-center justify-center overflow-hidden bg-white"
+            className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-white"
             style={{ padding: `${Math.max(8, Math.round(settings.marginPt * 0.45))}px` }}
           >
-            <div className="relative flex w-full items-center justify-center overflow-hidden rounded border border-slate-200 bg-slate-50/40 p-1">
+            <div className="relative h-full min-h-0 w-full overflow-hidden rounded border border-slate-200 bg-slate-50/40 p-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={item.previewUrl}
                 alt={pageTitle}
                 style={{ transform: `rotate(${item.rotation}deg)` }}
-                className={`w-full transition-transform duration-200 ${
-                  isFitMode ? "max-h-[380px] object-contain" : "max-h-full"
-                } ${
-                  !isFitMode && settings.imageFit === "cover"
-                    ? "h-full object-cover"
-                    : "object-contain"
-                }`}
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-200"
               />
 
               {/* Ownership Watermark Overlay */}

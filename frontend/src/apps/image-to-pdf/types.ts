@@ -1,6 +1,6 @@
 export type PageSizePreset = "a4" | "letter" | "legal" | "fit";
 export type OrientationMode = "auto" | "portrait" | "landscape";
-export type ImageFitMode = "contain" | "cover";
+export type ImageFitMode = "cover";
 export type WatermarkStyle = "diagonal-tiled" | "center-emblem" | "dual-stamp";
 export type BrandFrameTheme = "ocean" | "midnight";
 

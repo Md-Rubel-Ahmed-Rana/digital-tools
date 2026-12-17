@@ -49,7 +49,6 @@ import { generateBrandedPdf, triggerPdfDownload } from "./pdfGenerator";
 import type {
   BrandFrameTheme,
   GeneratedPdfResult,
-  ImageFitMode,
   ImagePageItem,
   OrientationMode,
   PageSizePreset,
@@ -60,7 +59,7 @@ import type {
 const DEFAULT_SETTINGS: PdfExportSettings = {
   pageSize: "fit",
   orientation: "auto",
-  imageFit: "contain",
+  imageFit: "cover",
   marginPt: 24,
   watermarkStyle: "diagonal-tiled",
   watermarkOpacity: 0.18,
@@ -608,53 +607,40 @@ export default function ImageToPdf() {
                         </div>
                       </div>
 
-                      {/* Image Fit & Brand Frame */}
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                            Image Scaling
-                          </Label>
-                          <Select
-                            value={settings.imageFit}
-                            onValueChange={(v) =>
-                              setSettings((s) => ({
-                                ...s,
-                                imageFit: v as ImageFitMode,
-                              }))
-                            }
-                          >
-                            <SelectTrigger className="h-9 bg-white dark:bg-slate-950">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="contain">Contain (Full Image)</SelectItem>
-                              <SelectItem value="cover">Fill Frame</SelectItem>
-                            </SelectContent>
-                          </Select>
+                      {/* Image scaling is intentionally fixed to Fill Frame. */}
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          Image Scaling
+                        </Label>
+                        <div className="flex h-9 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                          Fill Frame · Center Crop
                         </div>
+                        <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                          Every image fills the printable area proportionally. Extra edges are cropped; images are never stretched.
+                        </p>
+                      </div>
 
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                            Header Theme
-                          </Label>
-                          <Select
-                            value={settings.brandTheme}
-                            onValueChange={(v) =>
-                              setSettings((s) => ({
-                                ...s,
-                                brandTheme: v as BrandFrameTheme,
-                              }))
-                            }
-                          >
-                            <SelectTrigger className="h-9 bg-white dark:bg-slate-950">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="ocean">Ocean Light</SelectItem>
-                              <SelectItem value="midnight">Midnight Navy</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          Header Theme
+                        </Label>
+                        <Select
+                          value={settings.brandTheme}
+                          onValueChange={(v) =>
+                            setSettings((s) => ({
+                              ...s,
+                              brandTheme: v as BrandFrameTheme,
+                            }))
+                          }
+                        >
+                          <SelectTrigger className="h-9 bg-white dark:bg-slate-950">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ocean">Ocean Light</SelectItem>
+                            <SelectItem value="midnight">Midnight Navy</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
 
                       {/* Margin Slider */}

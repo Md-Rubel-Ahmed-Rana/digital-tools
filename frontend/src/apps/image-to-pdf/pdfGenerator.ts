@@ -4,6 +4,11 @@ import {
   StandardFonts,
   degrees,
   rgb,
+  pushGraphicsState,
+  popGraphicsState,
+  rectangle,
+  clip,
+  endPath,
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
@@ -558,56 +563,44 @@ export async function generateBrandedPdf(
 
     const boxW = Math.max(40, availW - innerPad * 2);
     const boxH = Math.max(40, availH - innerPad * 2);
-    const boxAspect = boxW / Math.max(1, boxH);
 
-    let drawImgW: number;
-    let drawImgH: number;
+    // Always fill the complete printable viewport. Keep the image aspect ratio
+    // and crop only the excess edges (center-crop); never stretch or distort it.
+    const boxX = margin + innerPad;
+    const boxY = contentBottom + innerPad;
+    const drawScale = Math.max(boxW / normalized.width, boxH / normalized.height);
+    const drawImgW = normalized.width * drawScale;
+    const drawImgH = normalized.height * drawScale;
+    const imgX = boxX + (boxW - drawImgW) / 2;
+    const imgY = boxY + (boxH - drawImgH) / 2;
 
-    if (settings.imageFit === "cover") {
-      // Fill box proportionally without distortion, centered
-      if (imgAspect > boxAspect) {
-        drawImgH = boxH;
-        drawImgW = boxH * imgAspect;
-      } else {
-        drawImgW = boxW;
-        drawImgH = boxW / imgAspect;
-      }
-      const clampScale = Math.min(boxW / drawImgW, boxH / drawImgH);
-      if (clampScale < 1) {
-        drawImgW = boxW;
-        drawImgH = boxH;
-      }
-    } else {
-      // Contain: preserve exact aspect ratio inside frame
-      if (imgAspect > boxAspect) {
-        drawImgW = boxW;
-        drawImgH = boxW / imgAspect;
-      } else {
-        drawImgH = boxH;
-        drawImgW = boxH * imgAspect;
-      }
-    }
-
-    const imgX = margin + innerPad + (boxW - drawImgW) / 2;
-    const imgY = contentBottom + innerPad + (boxH - drawImgH) / 2;
-
-    // Subtle crisp frame fitted tightly around the image
+    // Frame exactly matches the printable image viewport.
     page.drawRectangle({
-      x: imgX - innerPad,
-      y: imgY - innerPad,
-      width: drawImgW + innerPad * 2,
-      height: drawImgH + innerPad * 2,
+      x: boxX - innerPad,
+      y: boxY - innerPad,
+      width: boxW + innerPad * 2,
+      height: boxH + innerPad * 2,
       borderColor: borderSubtle,
       borderWidth: 0.9,
       color: rgb(0.995, 0.997, 1),
     });
 
+    // Draw the image through a clipping rectangle so oversized portions stay
+    // inside the image viewport and cannot overlap the title/header/footer.
+    page.pushOperators(
+      pushGraphicsState(),
+      rectangle(boxX, boxY, boxW, boxH),
+      clip(),
+      endPath()
+    );
     page.drawImage(embeddedImg, {
       x: imgX,
       y: imgY,
       width: drawImgW,
       height: drawImgH,
     });
+    page.pushOperators(popGraphicsState());
+
 
     // 6. Mandatory "Digital Tools" Ownership Watermark across each page
     drawOwnershipWatermark(
