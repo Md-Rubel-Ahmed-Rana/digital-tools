@@ -48,7 +48,6 @@ export const bn: DeepString<typeof en> = {
   },
   auth: {
     globalBadge: "গ্লোবাল অ্যাকাউন্ট • সকল অ্যাপ",
-    httpOnlyBadge: "HttpOnly কুকি সুরক্ষিত",
     authRequiredTitle: "লগইন প্রয়োজন",
     authRequiredDesc:
       "আপনার ব্যক্তিগত ডিজিটাল টুলস ওয়ার্কস্পেস ব্যবহার করতে অনুগ্রহ করে লগইন করুন।",
@@ -484,7 +483,7 @@ export const bn: DeepString<typeof en> = {
         {
           title: "আপনার তথ্য, আপনার নিয়ন্ত্রণে",
           description:
-            "HttpOnly কুকি সেশন এবং অ্যাকাউন্ট প্রাইভেসি দ্বারা সম্পূর্ণ সুরক্ষিত।",
+            "ব্যক্তিগত সেশন এবং অ্যাকাউন্ট প্রাইভেসি দ্বারা সম্পূর্ণ সুরক্ষিত।",
         },
       ],
       workflowEyebrow: "সহজ ধাপ",

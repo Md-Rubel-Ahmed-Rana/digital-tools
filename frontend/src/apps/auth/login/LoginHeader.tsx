@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { BRAND } from "@/apps/shared/brand";
 import { ThemeToggle } from "@/apps/shared/ThemeToggle";
 import { LanguageToggle } from "@/apps/shared/LanguageToggle";
@@ -61,10 +61,6 @@ const AuthHeader = ({ title, subtitle }: AuthHeaderProps) => {
         </Link>
 
         <div className="space-y-1.5 pt-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs font-medium text-secondary-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-            {t.auth.httpOnlyBadge}
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {title}
           </h1>

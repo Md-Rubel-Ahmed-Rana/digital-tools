@@ -45,7 +45,6 @@ export const en = {
   },
   auth: {
     globalBadge: "Global Account • All Apps",
-    httpOnlyBadge: "HttpOnly Cookie Secured",
     authRequiredTitle: "Authentication Required",
     authRequiredDesc:
       "Please sign in to access your private Digital Tools workspace.",
@@ -482,7 +481,7 @@ export const en = {
         {
           title: "Your data, your control",
           description:
-            "Protected with HttpOnly cookie sessions and strict account isolation inside Digital Tools.",
+            "Protected with private sessions and strict account isolation inside Digital Tools.",
         },
       ],
       workflowEyebrow: "Simple workflow",
