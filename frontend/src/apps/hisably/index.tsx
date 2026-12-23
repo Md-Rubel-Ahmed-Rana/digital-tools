@@ -439,7 +439,7 @@ const HisablyHome = () => {
           </Link>
 
           <p className="text-sm text-gray-400">
-            © {new Date().getFullYear()} Hisably. All rights reserved.
+            © 2027 Hisably. All rights reserved.
           </p>
 
           <div className="flex gap-6 text-sm text-gray-500">
