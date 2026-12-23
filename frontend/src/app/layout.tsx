@@ -3,6 +3,7 @@ import { ThemeProvider } from "@/apps/shared/ThemeProvider";
 import { PwaProvider } from "@/apps/shared/PwaProvider";
 import { BRAND } from "@/apps/shared/brand";
 import "./globals.css";
+import ReduxProvider from "@/providers/ReduxProvider";
 
 export const viewport: Viewport = {
   themeColor: [
@@ -75,7 +76,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <PwaProvider>{children}</PwaProvider>
+          <ReduxProvider>
+            <PwaProvider>{children}</PwaProvider>
+          </ReduxProvider>
         </ThemeProvider>
       </body>
     </html>
