@@ -11,13 +11,17 @@ import {
 
 class Controller extends BaseController {
   register = this.catchAsync(async (req: Request, res: Response) => {
-    await AuthService.register(req.body);
+    const { access_token, refresh_token, user } = await AuthService.register(
+      req.body
+    );
+
+    cookieManager.setTokens(res, access_token, refresh_token);
 
     this.sendResponse(res, {
       statusCode: HttpStatusCode.CREATED,
       success: true,
-      message: `Your account has been created successfully`,
-      data: null,
+      message: "Your account has been created successfully",
+      data: user,
     });
   });
 
@@ -44,12 +48,14 @@ class Controller extends BaseController {
   });
 
   resetPassword = this.catchAsync(async (req: Request, res: Response) => {
-    const result = await AuthService.resetPassword(req.body);
+    const { access_token, refresh_token, user } =
+      await AuthService.resetPassword(req.body);
+    cookieManager.setTokens(res, access_token, refresh_token);
     this.sendResponse(res, {
       statusCode: HttpStatusCode.OK,
       success: true,
       message: "Your password has been reset successfully",
-      data: result,
+      data: user,
     });
   });
 
@@ -72,7 +78,7 @@ class Controller extends BaseController {
     this.sendResponse(res, {
       statusCode: HttpStatusCode.OK,
       success: true,
-      message: "User has been logged in  successfully",
+      message: "User has been logged in successfully",
       data: user,
     });
   });
@@ -83,23 +89,67 @@ class Controller extends BaseController {
     this.sendResponse(res, {
       statusCode: HttpStatusCode.OK,
       success: true,
-      message: "Your password has been changed successfully",
+      message: "Your password has been changed successfully. Please sign in again.",
       data: null,
     });
   });
 
+  setPassword = this.catchAsync(async (req: Request, res: Response) => {
+    const result = await AuthService.setPassword(
+      req.user?.id,
+      req.body.new_password
+    );
+    this.sendResponse(res, {
+      statusCode: HttpStatusCode.OK,
+      success: true,
+      message:
+        "Password set successfully. You can now sign in with your email/username or social login.",
+      data: result,
+    });
+  });
+
   googleLogin = this.catchAsync(async (req: Request, res: Response) => {
-    if (req?.user) {
-      const { access_token, refresh_token } = await AuthService.googleLogin(
-        req.user
-      );
-      cookieManager.setTokens(res, access_token, refresh_token);
-      res.redirect(envConfig.google_auth.redirect_url);
+    const clientBase = (
+      envConfig.google_auth.redirect_url || "http://localhost:3000"
+    ).replace(/\/+$/, "");
+
+    if (!req?.user) {
+      return res.redirect(`${clientBase}/auth/login?error=google_auth_failed`);
     }
+
+    let redirectPath = "/hisably/dashboard";
+    if (typeof req.query.state === "string" && req.query.state) {
+      try {
+        const parsed = JSON.parse(
+          Buffer.from(req.query.state, "base64url").toString("utf8")
+        );
+        if (
+          typeof parsed?.redirect === "string" &&
+          parsed.redirect.startsWith("/") &&
+          !parsed.redirect.startsWith("//")
+        ) {
+          redirectPath = parsed.redirect;
+        }
+      } catch {
+        // fallback to default redirectPath
+      }
+    }
+
+    const { access_token, refresh_token } = await AuthService.googleLogin(
+      req.user
+    );
+    cookieManager.setTokens(res, access_token, refresh_token);
+    return res.redirect(`${clientBase}${redirectPath}`);
   });
 
   logout = this.catchAsync(async (req: Request, res: Response) => {
     cookieManager.clearTokens(res);
+    res.clearCookie("connect.sid", { path: "/" });
+    if (typeof (req as any).session?.destroy === "function") {
+      await new Promise<void>((resolve) => {
+        (req as any).session.destroy(() => resolve());
+      });
+    }
     this.sendResponse(res, {
       statusCode: HttpStatusCode.OK,
       success: true,

@@ -1,7 +1,10 @@
+"use client";
+
 import React from "react";
 import { Download, SlidersHorizontal, UploadCloud } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { useLocale } from "@/i18n/LocaleProvider";
 
 const STEPS = [
   {
@@ -28,18 +31,19 @@ const STEPS = [
 ];
 
 export function HowItWorks() {
+  const { t } = useLocale();
   return (
     <section id="how-it-works" className="bg-slate-50 py-20 dark:bg-[#060f1e]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="mx-auto max-w-2xl text-center space-y-3">
           <Badge className="bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-100 dark:bg-blue-950/80 dark:text-cyan-300 dark:border-blue-800">
-            3-Step Workflow
+            {t.home.howBadge}
           </Badge>
           <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            From Raw Images to Branded PDF in Seconds
+            {t.home.howTitle}
           </h2>
           <p className="text-base text-slate-600 dark:text-slate-300">
-            Designed to feel effortless—zero clutter, instant live preview, and deterministic PDF layout.
+            {t.home.howSub}
           </p>
         </div>
 

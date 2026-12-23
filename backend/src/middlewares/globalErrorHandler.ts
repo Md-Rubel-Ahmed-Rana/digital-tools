@@ -7,15 +7,16 @@ import { HttpStatusCode } from "@/lib/httpStatus";
 import multer from "multer";
 import { IGenericErrorMessage } from "@/interfaces/common.interface";
 
+type NormalizedError = {
+  statusCode: number;
+  message: string;
+  errorMessages: IGenericErrorMessage[];
+  code?: string;
+  details?: Record<string, unknown>;
+};
+
 class ErrorHandler {
-  private statusCode: number = HttpStatusCode.INTERNAL_SERVER_ERROR;
-  private message: string = "Something went wrong";
-  private errorMessages: IGenericErrorMessage[] = [];
-
-  constructor() {}
-
-  // catch zod validation error
-  public handleZodValidationError(error: ZodError) {
+  public handleZodValidationError(error: ZodError): NormalizedError {
     const errors: IGenericErrorMessage[] = error.issues.map(
       (issue: ZodIssue) => {
         if (issue.code === "unrecognized_keys" && (issue as any).keys) {
@@ -43,54 +44,87 @@ class ErrorHandler {
       }
     );
 
-    this.statusCode = HttpStatusCode.BAD_REQUEST;
-    this.message = "Validation Error";
-    this.errorMessages = errors;
+    return {
+      statusCode: HttpStatusCode.BAD_REQUEST,
+      message: errors[0]?.message || "Validation Error",
+      errorMessages: errors,
+      code: "VALIDATION_ERROR",
+    };
   }
 
-  // catch api errors
-  public handleApiError(error: ApiError) {
-    this.statusCode = error?.statusCode || HttpStatusCode.INTERNAL_SERVER_ERROR;
-    this.message = error.message || "Something went wrong";
-    this.errorMessages = error?.message
-      ? [
-          {
-            path: "",
-            message: error.message,
-          },
-        ]
-      : [];
+  public handleApiError(error: ApiError): NormalizedError {
+    return {
+      statusCode: error?.statusCode || HttpStatusCode.INTERNAL_SERVER_ERROR,
+      message: error.message || "Something went wrong",
+      errorMessages: error?.message
+        ? [
+            {
+              path: "",
+              message: error.message,
+            },
+          ]
+        : [],
+      code: error?.code,
+      details: error?.details,
+    };
   }
 
-  // handle generic error
-  public handleGenericError(error: Error) {
-    this.message = error?.message || "Something went wrong";
-    this.errorMessages = error?.message
-      ? [
-          {
-            path: "",
-            message: error.message,
-          },
-        ]
-      : [];
+  public handleGenericError(error: Error): NormalizedError {
+    return {
+      statusCode: HttpStatusCode.INTERNAL_SERVER_ERROR,
+      message: error?.message || "Something went wrong",
+      errorMessages: error?.message
+        ? [
+            {
+              path: "",
+              message: error.message,
+            },
+          ]
+        : [],
+    };
   }
 
-  // handle mongodb objectId cast/invalid error
-  public handleCastError(error: mongoose.Error.CastError) {
-    const errors: IGenericErrorMessage[] = [
-      {
-        path: error.path,
-        message: "Invalid id!",
-      },
-    ];
-
-    this.errorMessages = errors;
-    this.statusCode = HttpStatusCode.BAD_REQUEST;
-    this.message = `Invalid MongoDB ObjectId`;
+  public handleCastError(error: mongoose.Error.CastError): NormalizedError {
+    return {
+      statusCode: HttpStatusCode.BAD_REQUEST,
+      message: `Invalid MongoDB ObjectId`,
+      errorMessages: [
+        {
+          path: error.path,
+          message: "Invalid id!",
+        },
+      ],
+      code: "INVALID_ID",
+    };
   }
 
-  // handle mongoose validation error
-  public handleMongodbValidationError(error: mongoose.Error.ValidationError) {
+  public handleDuplicateKeyError(error: any): NormalizedError {
+    const keyValue = error?.keyValue || {};
+    const fields = Object.keys(keyValue);
+    const field = fields[0] || "field";
+    const friendlyMessage =
+      field === "email"
+        ? "An account with this email already exists."
+        : field === "username"
+          ? "This username is already taken."
+          : `Duplicate value for ${field}.`;
+
+    return {
+      statusCode: HttpStatusCode.CONFLICT,
+      message: friendlyMessage,
+      errorMessages: [
+        {
+          path: field,
+          message: friendlyMessage,
+        },
+      ],
+      code: "DUPLICATE_KEY",
+    };
+  }
+
+  public handleMongodbValidationError(
+    error: mongoose.Error.ValidationError
+  ): NormalizedError {
     const errors: IGenericErrorMessage[] = Object.values(error.errors).map(
       (el: mongoose.Error.ValidatorError | mongoose.Error.CastError) => {
         return {
@@ -99,33 +133,39 @@ class ErrorHandler {
         };
       }
     );
-    this.statusCode = HttpStatusCode.BAD_REQUEST;
-    this.errorMessages = errors;
-    this.message = "Validation Error!";
+    return {
+      statusCode: HttpStatusCode.BAD_REQUEST,
+      message: errors[0]?.message || "Validation Error!",
+      errorMessages: errors,
+      code: "MONGOOSE_VALIDATION_ERROR",
+    };
   }
 
-  // handle multer file size error
-  public handleMulterError(error: multer.MulterError) {
+  public handleMulterError(error: multer.MulterError): NormalizedError {
     if (error.code === "LIMIT_FILE_SIZE") {
-      this.statusCode = HttpStatusCode.BAD_REQUEST;
-      this.message =
-        "Image exceeds 5MB size limit. Please upload a smaller file.";
-      this.errorMessages = [
-        {
-          path: "file",
-          message: "Image exceeds 5MB size limit.",
-        },
-      ];
-    } else {
-      this.statusCode = HttpStatusCode.BAD_REQUEST;
-      this.message = error.message || "File upload error.";
-      this.errorMessages = [
+      return {
+        statusCode: HttpStatusCode.BAD_REQUEST,
+        message:
+          "Image exceeds 5MB size limit. Please upload a smaller file.",
+        errorMessages: [
+          {
+            path: "file",
+            message: "Image exceeds 5MB size limit.",
+          },
+        ],
+      };
+    }
+
+    return {
+      statusCode: HttpStatusCode.BAD_REQUEST,
+      message: error.message || "File upload error.",
+      errorMessages: [
         {
           path: "file",
           message: error.message,
         },
-      ];
-    }
+      ],
+    };
   }
 
   public globalErrorHandler: ErrorRequestHandler = (
@@ -134,30 +174,46 @@ class ErrorHandler {
     res: Response,
     next: NextFunction
   ) => {
+    let normalized: NormalizedError = {
+      statusCode: HttpStatusCode.INTERNAL_SERVER_ERROR,
+      message: "Something went wrong",
+      errorMessages: [],
+    };
+
     if (error instanceof ZodError) {
-      this.handleZodValidationError(error);
+      normalized = this.handleZodValidationError(error);
     } else if (
       error instanceof ApiError ||
       error?.constructor?.name === "ApiError" ||
       (error?.statusCode && typeof error.statusCode === "number")
     ) {
-      this.handleApiError(error as ApiError);
+      normalized = this.handleApiError(error as ApiError);
+    } else if (error?.code === 11000) {
+      normalized = this.handleDuplicateKeyError(error);
     } else if (error instanceof multer.MulterError) {
-      this.handleMulterError(error);
+      normalized = this.handleMulterError(error);
     } else if (error instanceof mongoose.Error.CastError) {
-      this.handleCastError(error);
+      normalized = this.handleCastError(error);
     } else if (error instanceof mongoose.Error.ValidationError) {
-      this.handleMongodbValidationError(error);
+      normalized = this.handleMongodbValidationError(error);
     } else if (error instanceof Error) {
-      this.handleGenericError(error);
+      normalized = this.handleGenericError(error);
     }
 
-    res.status(this.statusCode).json({
-      statusCode: this.statusCode,
+    res.status(normalized.statusCode).json({
+      statusCode: normalized.statusCode,
       success: false,
-      message: this.message,
-      errorMessages: this.errorMessages,
-      stack: process.env.NODE_ENV !== "production" ? error.stack : undefined,
+      message: normalized.message,
+      errorMessages: normalized.errorMessages,
+      ...(normalized.code
+        ? {
+            error: {
+              code: normalized.code,
+              ...(normalized.details ? { details: normalized.details } : {}),
+            },
+          }
+        : {}),
+      stack: process.env.NODE_ENV !== "production" ? error?.stack : undefined,
     });
   };
 }

@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 export type IJWtPayload = {
   id: string | Types.ObjectId;
   email: string;
+  username?: string;
   role: IRoles;
 };
 

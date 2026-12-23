@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/apps/shared/ThemeProvider";
 import { PwaProvider } from "@/apps/shared/PwaProvider";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { BRAND } from "@/apps/shared/brand";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import ReduxProvider from "@/providers/ReduxProvider";
 
@@ -76,9 +78,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <ReduxProvider>
-            <PwaProvider>{children}</PwaProvider>
-          </ReduxProvider>
+          <LocaleProvider>
+            <ReduxProvider>
+              <PwaProvider>{children}</PwaProvider>
+              <Toaster />
+            </ReduxProvider>
+          </LocaleProvider>
         </ThemeProvider>
       </body>
     </html>

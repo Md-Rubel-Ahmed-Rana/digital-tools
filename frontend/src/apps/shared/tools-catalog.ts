@@ -1,4 +1,10 @@
-export type ToolCategory = "pdf" | "image" | "video" | "audio" | "scanner";
+export type ToolCategory =
+  | "finance"
+  | "pdf"
+  | "image"
+  | "video"
+  | "audio"
+  | "scanner";
 
 export interface DigitalToolItem {
   id: string;
@@ -11,6 +17,7 @@ export interface DigitalToolItem {
   badge?: string;
   highlights: string[];
   iconName:
+    | "Wallet"
     | "FileText"
     | "Image"
     | "FileEdit"
@@ -27,6 +34,7 @@ export interface DigitalToolItem {
 
 export const TOOL_CATEGORIES: { id: "all" | ToolCategory; label: string }[] = [
   { id: "all", label: "All Tools" },
+  { id: "finance", label: "Finance & Hisably" },
   { id: "pdf", label: "PDF & Docs" },
   { id: "image", label: "Image Studio" },
   { id: "scanner", label: "Scanner & OCR" },
@@ -35,6 +43,23 @@ export const TOOL_CATEGORIES: { id: "all" | ToolCategory; label: string }[] = [
 ];
 
 export const DIGITAL_TOOLS_CATALOG: DigitalToolItem[] = [
+  {
+    id: "hisably",
+    name: "Hisably — Debt & Loan Tracker",
+    shortDesc:
+      "Track money borrowed from others and money lent to others with partial payments, split allocations, notes, and live balances.",
+    category: "finance",
+    categoryLabel: "Finance & Hisably",
+    href: "/hisably",
+    status: "live",
+    badge: "Live App",
+    highlights: [
+      "Separate Borrowed & Lent ledgers",
+      "Split & partial payment allocations",
+      "Voidable history & direct Taka (৳) tracking",
+    ],
+    iconName: "Wallet",
+  },
   {
     id: "image-to-pdf",
     name: "Image to PDF",

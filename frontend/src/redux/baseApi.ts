@@ -26,10 +26,13 @@ const baseQueryWithReAuth: BaseQueryFn<
 
 export const baseApi = createApi({
   reducerPath: "baseApi",
-
   baseQuery: baseQueryWithReAuth,
-
-  tagTypes: ["auth"],
-
+  tagTypes: [
+    "auth",
+    "hisably-notes",
+    "hisably-items",
+    "hisably-payments",
+    "hisably-dashboard",
+  ],
   endpoints: () => ({}),
 });

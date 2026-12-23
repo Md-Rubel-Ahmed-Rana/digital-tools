@@ -1,35 +1,40 @@
-import { Response } from "express";
+import { CookieOptions, Response } from "express";
 import { envConfig } from "../config";
 
 class CookieManager {
   private readonly accessTokenName = envConfig.jwt.access_cookie_name;
   private readonly refreshTokenName = envConfig.jwt.refresh_cookie_name;
 
-  private cookieOptions = {
-    httpOnly: true,
-    sameSite: "none" as const,
-    secure: true,
-    maxAge: 1000 * 60 * 60 * 24 * 365 * 10,
-  };
-
-  private clearCookieOptions = {
-    httpOnly: true,
-    sameSite: "none" as const,
-    secure: true,
-  };
+  private getBaseOptions(): CookieOptions {
+    const isProd = envConfig.app.env === "production";
+    return {
+      httpOnly: true,
+      sameSite: isProd ? "none" : "lax",
+      secure: isProd,
+      path: "/",
+    };
+  }
 
   public setTokens(
     res: Response,
     accessToken: string,
     refreshToken: string
   ): void {
-    res.cookie(this.accessTokenName, accessToken, this.cookieOptions);
-    res.cookie(this.refreshTokenName, refreshToken, this.cookieOptions);
+    const base = this.getBaseOptions();
+    res.cookie(this.accessTokenName, accessToken, {
+      ...base,
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    });
+    res.cookie(this.refreshTokenName, refreshToken, {
+      ...base,
+      maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
+    });
   }
 
   public clearTokens(res: Response): void {
-    res.clearCookie(this.accessTokenName, this.clearCookieOptions);
-    res.clearCookie(this.refreshTokenName, this.clearCookieOptions);
+    const base = this.getBaseOptions();
+    res.clearCookie(this.accessTokenName, base);
+    res.clearCookie(this.refreshTokenName, base);
   }
 }
 

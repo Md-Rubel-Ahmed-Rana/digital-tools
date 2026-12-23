@@ -1,10 +1,18 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
 
+export type IPaginationMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages?: number;
+};
+
 type IApiResponse<T> = {
   statusCode: number;
   success: boolean;
   message?: string | null;
   data?: T | null;
+  meta?: IPaginationMeta;
 };
 
 class BaseController {
@@ -27,8 +35,9 @@ class BaseController {
     const responseData: IApiResponse<T> = {
       statusCode: data.statusCode,
       success: data.success,
-      message: data.message || null,
-      data: data.data || null || undefined,
+      message: data.message ?? null,
+      data: data.data !== undefined ? data.data : null,
+      ...(data.meta ? { meta: data.meta } : {}),
     };
 
     res.status(data.statusCode).json(responseData);

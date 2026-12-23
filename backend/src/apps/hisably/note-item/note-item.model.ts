@@ -2,6 +2,7 @@ import { Schema } from "mongoose";
 import { DebtDirection, INoteItem } from "./note-item.interface";
 import { schemaOptions } from "@/utils/schemaOptions";
 import { getAppDb } from "@/config/mongoDbConnection";
+import { isValidTakaAmount } from "../hisably.helpers";
 
 const noteItemSchema = new Schema<INoteItem>(
   {
@@ -39,11 +40,10 @@ const noteItemSchema = new Schema<INoteItem>(
     principal_amount: {
       type: Number,
       required: true,
-      min: 1,
+      min: 0.01,
       validate: {
-        validator: Number.isSafeInteger,
-        message:
-          "principalAmount must be a safe integer in minor currency units.",
+        validator: isValidTakaAmount,
+        message: "Amount must be a valid positive number in Taka (up to 2 decimals).",
       },
     },
     description: {
@@ -64,6 +64,10 @@ const noteItemSchema = new Schema<INoteItem>(
   },
   schemaOptions
 );
+
+noteItemSchema.index({ user: 1, note: 1, direction: 1 });
+noteItemSchema.index({ user: 1, direction: 1, borrowed_or_lent_at: -1 });
+noteItemSchema.index({ user: 1, due_date: 1 });
 
 const db = getAppDb("hisably");
 

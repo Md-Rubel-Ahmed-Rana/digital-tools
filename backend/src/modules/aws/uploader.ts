@@ -83,18 +83,15 @@ class Service {
     }
   }
 
-  private extractS3KeyFromUrl(url: string): string {
+  private extractS3KeyFromUrl(url: string): string | null {
     try {
-      const parsedUrl = new URL(url);
-      if (!parsedUrl.href.startsWith(this.uploadBaseUrl)) {
-        throw new Error("Invalid S3 URL: does not match base URL");
+      if (!this.uploadBaseUrl || !url.startsWith(this.uploadBaseUrl)) {
+        return null;
       }
-
-      return parsedUrl.pathname
-        .replace(/^\//, "")
-        .replace(this.uploadBaseUrl.replace(/^https?:\/\//, "") + "/", "");
+      const parsedUrl = new URL(url);
+      return parsedUrl.pathname.replace(/^\//, "");
     } catch {
-      throw new Error(`Invalid URL: ${url}`);
+      return null;
     }
   }
 
@@ -117,11 +114,15 @@ class Service {
 
   async deleteSingleFile(url: string) {
     const key = this.extractS3KeyFromUrl(url);
+    if (!key) return;
     await this.deleteFileFromS3(key);
   }
 
   async deleteMultipleFiles(urls: string[]) {
-    const keys = urls.map((url) => this.extractS3KeyFromUrl(url));
+    const keys = urls
+      .map((url) => this.extractS3KeyFromUrl(url))
+      .filter((k): k is string => Boolean(k));
+    if (keys.length === 0) return;
     await this.deleteMultipleFilesFromS3(keys);
   }
 }

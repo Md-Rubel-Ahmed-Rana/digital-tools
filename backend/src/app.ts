@@ -35,6 +35,7 @@ app.get("/", async (req, res) => {
 
 // applications routes
 app.use("/api", AppRoutes);
+app.use("/api/v1", AppRoutes);
 
 // global error handler
 app.use(globalErrorHandler.globalErrorHandler);

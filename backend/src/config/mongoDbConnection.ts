@@ -6,16 +6,30 @@ dotenv.config();
 
 const dbConnections = new Map<string, Connection>();
 
+function resolveDefaultDbName(mongoUrl: string): string | undefined {
+  try {
+    const parsed = new URL(mongoUrl);
+    const pathname = parsed.pathname.replace(/^\/+/, "");
+    return pathname || "digital_tools";
+  } catch {
+    return "digital_tools";
+  }
+}
+
 export const mongodbConnection = async (): Promise<void> => {
   console.log("⏳ Connecting MongoDB Cluster...");
   try {
+    const dbName = resolveDefaultDbName(envConfig.database.mongodb_url);
     await mongoose.connect(envConfig.database.mongodb_url, {
+      ...(dbName ? { dbName } : {}),
       ssl: true,
       retryWrites: true,
       serverSelectionTimeoutMS: 10000,
     });
 
-    console.log("✅ MongoDB Cluster Connected Successfully!");
+    console.log(
+      `✅ MongoDB Cluster Connected Successfully! (default db: ${mongoose.connection.name})`
+    );
   } catch (error: any) {
     console.error(`Failed to connect to MongoDB. Error: ${error?.message}`);
   }

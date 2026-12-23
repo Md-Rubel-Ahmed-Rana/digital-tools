@@ -123,6 +123,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/hisably" className="text-slate-400 hover:text-cyan-300">
+                  Hisably Debt Tracker
+                </Link>
+              </li>
+              <li>
                 <Link href="/image-to-pdf" className="text-slate-400 hover:text-cyan-300">
                   Image to PDF Studio
                 </Link>

@@ -7,6 +7,7 @@ import {
 } from "./payment.interface";
 import { schemaOptions } from "@/utils/schemaOptions";
 import { getAppDb } from "@/config/mongoDbConnection";
+import { isValidTakaAmount } from "../hisably.helpers";
 
 const paymentSchema = new Schema<IPayment>(
   {
@@ -25,10 +26,10 @@ const paymentSchema = new Schema<IPayment>(
     amount: {
       type: Number,
       required: true,
-      min: 1,
+      min: 0.01,
       validate: {
-        validator: Number.isSafeInteger,
-        message: "amount must be a safe integer in minor currency units.",
+        validator: isValidTakaAmount,
+        message: "Amount must be a valid positive number in Taka (up to 2 decimals).",
       },
     },
     method: {
@@ -75,6 +76,9 @@ const paymentSchema = new Schema<IPayment>(
   },
   schemaOptions
 );
+
+paymentSchema.index({ user: 1, status: 1, paid_at: -1 });
+paymentSchema.index({ user: 1, direction: 1, status: 1 });
 
 const db = getAppDb("hisably");
 

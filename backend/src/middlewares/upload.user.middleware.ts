@@ -5,17 +5,46 @@ import { AWSFileUploader } from "@/modules/aws/uploader";
 import { UserService } from "@/modules/users/users.service";
 import { ROLES } from "@/constants/roles";
 
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+
+const MAX_PROFILE_PICTURE_BYTES = 5 * 1024 * 1024; // 5 MB
+
 class Middleware {
   async uploadUserProfilePicture(
     req: Request,
-    res: Response,
+    _res: Response,
     next: NextFunction
   ) {
     const file = req.file;
 
     if (!file) {
       return next(
-        new ApiError(HttpStatusCode.BAD_REQUEST, "Profile picture is required")
+        new ApiError(HttpStatusCode.BAD_REQUEST, "Profile picture file is required")
+      );
+    }
+
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype.toLowerCase())) {
+      return next(
+        new ApiError(
+          HttpStatusCode.BAD_REQUEST,
+          "Only JPG, PNG, WebP, GIF, or AVIF image files are allowed"
+        )
+      );
+    }
+
+    if (file.size > MAX_PROFILE_PICTURE_BYTES) {
+      return next(
+        new ApiError(
+          HttpStatusCode.BAD_REQUEST,
+          "Profile picture exceeds 5MB size limit"
+        )
       );
     }
 
@@ -26,12 +55,12 @@ class Middleware {
       );
 
       req.body.profile_picture = profile_picture;
-      next();
-    } catch (error) {
-      next(
+      return next();
+    } catch (error: any) {
+      return next(
         new ApiError(
           HttpStatusCode.INTERNAL_SERVER_ERROR,
-          "Error uploading profile picture"
+          error?.message || "Error uploading profile picture"
         )
       );
     }
@@ -39,7 +68,7 @@ class Middleware {
 
   async uploadUserProfilePictureByAdmin(
     req: Request,
-    res: Response,
+    _res: Response,
     next: NextFunction
   ) {
     if (!req.body?.name) {
@@ -52,7 +81,7 @@ class Middleware {
       return next(
         new ApiError(
           HttpStatusCode.BAD_REQUEST,
-          "User phone_number is required"
+          "User email is required"
         )
       );
     }
@@ -91,9 +120,9 @@ class Middleware {
         );
 
         req.body.profile_picture = profile_picture;
-        next();
-      } catch (error) {
-        next(
+        return next();
+      } catch {
+        return next(
           new ApiError(
             HttpStatusCode.INTERNAL_SERVER_ERROR,
             "Error uploading profile picture"
@@ -101,7 +130,7 @@ class Middleware {
         );
       }
     } else {
-      next();
+      return next();
     }
   }
 }

@@ -8,6 +8,8 @@ import { paginationFields } from "@/constants/paginationFields";
 import { userFilterableFields } from "./users.constants";
 import { IUserFilters } from "./users.interface";
 import { Types } from "mongoose";
+import ApiError from "@/middlewares/error";
+import { ROLES } from "@/constants/roles";
 
 class Controller extends BaseController {
   getLoggedInUser = this.catchAsync(async (req: Request, res: Response) => {
@@ -17,6 +19,16 @@ class Controller extends BaseController {
       success: true,
       message: "Authenticated user retrieved successfully",
       data: user,
+    });
+  });
+
+  updateMe = this.catchAsync(async (req: Request, res: Response) => {
+    const result = await UserService.updateMe(req?.user?.id, req.body);
+    this.sendResponse(res, {
+      statusCode: HttpStatusCode.OK,
+      success: true,
+      message: "Profile updated successfully",
+      data: result,
     });
   });
 
@@ -49,21 +61,41 @@ class Controller extends BaseController {
 
   updateProfilePicture = this.catchAsync(
     async (req: Request, res: Response) => {
+      const targetId =
+        !req.params?.id || req.params.id === "me"
+          ? req.user?.id
+          : req.params.id;
+
+      if (targetId !== req.user?.id && req.user?.role !== ROLES.ADMIN) {
+        throw new ApiError(
+          HttpStatusCode.FORBIDDEN,
+          "You are not permitted to update another user's profile"
+        );
+      }
       const result = await UserService.updateProfilePicture(
-        req?.params?.id,
+        targetId,
         req.body.profile_picture
       );
       this.sendResponse(res, {
         statusCode: HttpStatusCode.OK,
         success: true,
-        message: "User profile picture has been updated successfully",
+        message: "Profile picture updated successfully",
         data: result,
       });
     }
   );
 
   updateUser = this.catchAsync(async (req: Request, res: Response) => {
-    const result = await UserService.updateUserById(req?.params?.id, req.body);
+    if (req.params.id !== req.user?.id && req.user?.role !== ROLES.ADMIN) {
+      throw new ApiError(
+        HttpStatusCode.FORBIDDEN,
+        "You are not permitted to update another user"
+      );
+    }
+    const result =
+      req.user?.role === ROLES.ADMIN
+        ? await UserService.updateUserById(req?.params?.id, req.body)
+        : await UserService.updateMe(req?.user?.id, req.body);
     this.sendResponse(res, {
       statusCode: HttpStatusCode.OK,
       success: true,

@@ -4,42 +4,60 @@ import { UserService } from "../users/users.service";
 import {
   I2FALoginResponse,
   IChangePassword,
+  IJWtPayload,
   ILoginCredentials,
   ILoginResponse,
   IResetPassword,
 } from "@/interfaces/common.interface";
-import { USER_STATUS } from "../users/users.enum";
+import { AUTH_PROVIDERS, USER_STATUS } from "../users/users.enum";
 import ApiError from "@/middlewares/error";
 import { Types } from "mongoose";
 import { JwtInstance } from "@/lib/jwt";
 import { HttpStatusCode } from "@/lib/httpStatus";
+import { IRoles } from "@/constants/roles";
 
 class Service {
-  async register(data: IUser) {
-    data.password = await BcryptInstance.hash(data.password);
+  async register(data: Partial<IUser>): Promise<ILoginResponse> {
+    if (!data.password) {
+      throw new ApiError(HttpStatusCode.BAD_REQUEST, "Password is required");
+    }
+    const hashedPassword = await BcryptInstance.hash(data.password);
 
-    await UserService.create(data);
+    const createdUser = await UserService.create({
+      ...data,
+      password: hashedPassword,
+      auth_provider: AUTH_PROVIDERS.EMAIL,
+    });
+
+    await UserService.updateUserById(createdUser._id as Types.ObjectId, {
+      last_login_at: new Date(),
+    });
+
+    return await this.generateLoginCredentials(createdUser._id as Types.ObjectId);
   }
 
   async login(
     data: ILoginCredentials
   ): Promise<ILoginResponse | I2FALoginResponse> {
-    const user = await UserService.getUserByEmailOrPhoneNumber(data.credential);
-    if (!user) {
-      throw new ApiError(HttpStatusCode.NOT_FOUND, "User was not found");
-    }
-    if (user.status === USER_STATUS.INACTIVE) {
-      // send a verification link or otp
+    const user = await UserService.getUserByCredential(data.credential);
+    if (!user || !user.password) {
       throw new ApiError(
         HttpStatusCode.UNAUTHORIZED,
-        "Your account is not activated yet. Please activate your account first"
+        "Invalid email/username or password"
+      );
+    }
+
+    if (user.status === USER_STATUS.INACTIVE) {
+      throw new ApiError(
+        HttpStatusCode.UNAUTHORIZED,
+        "Your account is not activated yet. Please activate your account first."
       );
     }
 
     if (user.status === USER_STATUS.BANNED) {
       throw new ApiError(
-        HttpStatusCode.BAD_REQUEST,
-        "Your account has been banned.  You can't access your account. Please contact to support team to activate your account"
+        HttpStatusCode.FORBIDDEN,
+        "Your account has been banned. Please contact support."
       );
     }
 
@@ -51,7 +69,7 @@ class Service {
     if (!isPasswordMatched) {
       throw new ApiError(
         HttpStatusCode.UNAUTHORIZED,
-        "Invalid credentials. Please try with valid credentials"
+        "Invalid email/username or password"
       );
     }
 
@@ -67,18 +85,17 @@ class Service {
 
     if (user?.status === USER_STATUS.BANNED) {
       throw new ApiError(
-        HttpStatusCode.BAD_REQUEST,
-        "Your account has been banned.  You can't access your account. Please contact to support team to activate your account"
+        HttpStatusCode.FORBIDDEN,
+        "Your account has been banned. Please contact support."
       );
     }
     return user;
   }
 
   async resetPassword(data: IResetPassword) {
-    console.log(data);
     const user = await UserService.getUserByDynamicKeyValue(
       "email",
-      data.email
+      data.email.trim().toLowerCase()
     );
 
     if (!user) {
@@ -93,45 +110,28 @@ class Service {
   }
 
   async changePassword(id: string, data: IChangePassword) {
-    const user: any = await UserService.getUserByIdWithPassword(id);
+    await UserService.changePassword(id, data);
+  }
 
-    const isPasswordMatched = await BcryptInstance.compare(
-      data.old_password,
-      user.password
-    );
-
-    if (!isPasswordMatched) {
-      throw new ApiError(
-        HttpStatusCode.BAD_REQUEST,
-        "Your old password is wrong. Please provide your correct password"
-      );
-    }
-
-    const isSamePassword = await BcryptInstance.compare(
-      data.new_password,
-      user.password
-    );
-
-    if (isSamePassword) {
-      throw new ApiError(
-        HttpStatusCode.BAD_REQUEST,
-        "Same password couldn't be changed. Please provide a new different password"
-      );
-    }
-
-    const newPassword = await BcryptInstance.hash(data.new_password);
-
-    await UserService.updateUserById(user._id, { password: newPassword });
+  async setPassword(id: string, newPassword: string) {
+    return await UserService.setPassword(id, newPassword);
   }
 
   async forgetPassword(credential: string) {
-    const user = await UserService.getUserByEmailOrPhoneNumber(credential);
+    const user = await UserService.getUserByCredential(credential);
 
     if (!user) {
-      throw new ApiError(HttpStatusCode.NOT_FOUND, "User was not found");
+      // Generic response to avoid account enumeration
+      return {
+        dynamicMessage:
+          "If an account matches that credential, password reset instructions have been sent.",
+      };
     }
 
-    return { dynamicMessage: "Please check your email to reset your password" };
+    return {
+      dynamicMessage:
+        "If an account matches that credential, password reset instructions have been sent.",
+    };
   }
 
   async generateLoginCredentials(
@@ -139,32 +139,63 @@ class Service {
   ): Promise<ILoginResponse> {
     const user: any = await UserService.getUserByIdWithoutPassword(id);
 
-    const payload: any = {
-      id: user?._id.toString(),
-      phone_number: user?.phone_number as string,
-      role: user?.role as string,
+    const payload: IJWtPayload = {
+      id: user._id.toString(),
+      email: user.email,
+      username: user.username,
+      role: user.role as IRoles,
     };
     const { access_token, refresh_token } =
       await JwtInstance.generateTokens(payload);
 
     return {
-      user: user,
+      user,
       access_token,
       refresh_token,
     };
   }
 
-  async googleLogin(data: IUser): Promise<ILoginResponse> {
+  async googleLogin(data: Partial<IUser>): Promise<ILoginResponse> {
+    const normalizedEmail = data?.email?.trim().toLowerCase();
+    if (!normalizedEmail) {
+      throw new ApiError(
+        HttpStatusCode.BAD_REQUEST,
+        "Google account email is required"
+      );
+    }
+
     const isExist: any = await UserService.getUserByDynamicKeyValue(
       "email",
-      data?.email
+      normalizedEmail
     );
 
     if (isExist) {
-      return await this.generateLoginCredentials(isExist?._id);
+      if (isExist.status === USER_STATUS.BANNED) {
+        throw new ApiError(
+          HttpStatusCode.FORBIDDEN,
+          "Your account has been banned. Please contact support."
+        );
+      }
+
+      await UserService.updateUserById(isExist._id, {
+        last_login_at: new Date(),
+        is_verified: true,
+        ...(isExist.profile_picture
+          ? {}
+          : { profile_picture: data.profile_picture || "" }),
+      });
+      return await this.generateLoginCredentials(isExist._id);
     } else {
-      const result: any = await UserService.create(data);
-      return await this.generateLoginCredentials(result?._id);
+      const result: any = await UserService.create({
+        ...data,
+        email: normalizedEmail,
+        auth_provider: AUTH_PROVIDERS.GOOGLE,
+        is_verified: true,
+      });
+      await UserService.updateUserById(result._id, {
+        last_login_at: new Date(),
+      });
+      return await this.generateLoginCredentials(result._id);
     }
   }
 }

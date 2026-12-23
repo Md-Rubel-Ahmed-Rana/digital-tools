@@ -9,37 +9,80 @@ import { emitter } from "@/events/eventEmitter";
 import { IPaginationOptions } from "@/interfaces/pagination.interfaces";
 import { paginationHelpers } from "@/helpers/paginationHelpers";
 import { userSearchableFields } from "./users.constants";
-import { USER_STATUS } from "./users.enum";
+import { AUTH_PROVIDERS, USER_STATUS } from "./users.enum";
 import { UUIDService } from "@/lib/uuid";
+import { ROLES } from "@/constants/roles";
+import { envConfig } from "@/config/index";
+
+function toSafeUser(userDoc: any) {
+  if (!userDoc) return null;
+  const plain =
+    typeof userDoc.toJSON === "function" ? userDoc.toJSON() : { ...userDoc };
+  const hasPassword = Boolean(
+    typeof plain.password === "string" && plain.password.length > 0
+  );
+  delete plain.password;
+  return {
+    ...plain,
+    id: String(plain._id || plain.id),
+    has_password: hasPassword,
+  };
+}
 
 class Service {
-  async create(data: IUser) {
-    const isExist = await UserModel.findOne({
-      email: data.email,
-    });
+  async create(data: Partial<IUser>) {
+    const normalizedEmail = data.email?.trim().toLowerCase();
+    if (!normalizedEmail) {
+      throw new ApiError(HttpStatusCode.BAD_REQUEST, "Email is required");
+    }
 
-    if (isExist) {
+    const existingEmail = await UserModel.findOne({ email: normalizedEmail });
+    if (existingEmail) {
       throw new ApiError(
         HttpStatusCode.CONFLICT,
-        `You already have an account. Please login to your account`
+        "An account with this email already exists. Please login to your account."
       );
     }
 
-    // generate username
-    if (data?.email) {
-      data.username = this.generateUserName(data.email) ?? "";
+    let finalUsername = data.username?.trim().toLowerCase();
+    if (finalUsername) {
+      const existingUsername = await UserModel.findOne({
+        username: finalUsername,
+      });
+      if (existingUsername) {
+        throw new ApiError(
+          HttpStatusCode.CONFLICT,
+          "This username is already taken. Please choose another username."
+        );
+      }
+    } else {
+      finalUsername = await this.generateUniqueUsername(normalizedEmail);
     }
 
-    const result = await UserModel.create(data);
+    const payload: Partial<IUser> = {
+      name: data.name?.trim(),
+      email: normalizedEmail,
+      username: finalUsername,
+      phone_number: data.phone_number?.trim() || "",
+      profile_picture: data.profile_picture || "",
+      password: data.password || "",
+      role: ROLES.USER,
+      status: USER_STATUS.ACTIVE,
+      auth_provider: data.auth_provider || AUTH_PROVIDERS.EMAIL,
+      is_verified: Boolean(data.is_verified),
+      gender: data.gender ?? null,
+      date_of_birth: data.date_of_birth ?? null,
+    };
 
-    // fire event for a new user
+    const result = await UserModel.create(payload);
+
     emitter.emit("user.registered", result._id);
 
-    return result;
+    return toSafeUser(result)!;
   }
 
   async getLoggedInUser(id: string) {
-    const user = await UserModel.findById(id).select({ password: 0 });
+    const user = await UserModel.findById(id);
 
     if (!user) {
       throw new ApiError(HttpStatusCode.NOT_FOUND, "User was not found!");
@@ -47,12 +90,67 @@ class Service {
 
     if (user?.status === USER_STATUS.BANNED) {
       throw new ApiError(
-        HttpStatusCode.BAD_REQUEST,
-        "Your account has been banned.  You can't access your account. Please contact to support team to activate your account"
+        HttpStatusCode.FORBIDDEN,
+        "Your account has been banned. You can't access your account. Please contact support."
       );
     }
 
-    return user;
+    return toSafeUser(user)!;
+  }
+
+  async updateMe(id: string, data: Partial<IUser>) {
+    const user = await UserModel.findById(id);
+    if (!user) {
+      throw new ApiError(HttpStatusCode.NOT_FOUND, "User was not found!");
+    }
+
+    const updatePayload: Record<string, unknown> = {};
+
+    if (data.name !== undefined) {
+      updatePayload.name = data.name.trim();
+    }
+
+    if (data.username !== undefined) {
+      const normalizedUsername = data.username.trim().toLowerCase();
+      if (normalizedUsername !== user.username) {
+        const existing = await UserModel.findOne({
+          username: normalizedUsername,
+          _id: { $ne: user._id },
+        });
+        if (existing) {
+          throw new ApiError(
+            HttpStatusCode.CONFLICT,
+            "This username is already taken."
+          );
+        }
+      }
+      updatePayload.username = normalizedUsername;
+    }
+
+    if (data.phone_number !== undefined) {
+      updatePayload.phone_number = data.phone_number.trim();
+    }
+
+    if (data.profile_picture !== undefined) {
+      updatePayload.profile_picture = data.profile_picture;
+    }
+
+    if (data.gender !== undefined) {
+      updatePayload.gender = data.gender;
+    }
+
+    if (data.date_of_birth !== undefined) {
+      updatePayload.date_of_birth = data.date_of_birth
+        ? new Date(data.date_of_birth)
+        : null;
+    }
+
+    const updated = await UserModel.findByIdAndUpdate(user._id, updatePayload, {
+      new: true,
+      runValidators: true,
+    });
+
+    return toSafeUser(updated);
   }
 
   async getAllUsers(
@@ -64,7 +162,7 @@ class Service {
       limit = 10,
       page = 1,
       skip,
-      sortBy = "createdAt",
+      sortBy = "created_at",
       sortOrder = "desc",
     } = paginationHelpers.calculatePagination(options);
 
@@ -72,32 +170,25 @@ class Service {
 
     const andConditions: any = [];
 
-    // search
     if (search_query) {
       andConditions.push({
-        $or: userSearchableFields.map((field: string) => {
-          return {
-            [field]: {
-              $regex: search_query,
-              $options: "i",
-            },
-          };
-        }),
+        $or: userSearchableFields.map((field: string) => ({
+          [field]: {
+            $regex: search_query,
+            $options: "i",
+          },
+        })),
       });
     }
 
-    // filters
     if (role) {
-      andConditions.push({
-        role,
-      });
+      andConditions.push({ role });
     }
 
     if (status) {
-      andConditions.push({
-        status,
-      });
+      andConditions.push({ status });
     }
+
     const whereConditions =
       andConditions.length > 0 ? { $and: andConditions } : {};
 
@@ -119,10 +210,40 @@ class Service {
     };
   }
 
+  async setPassword(id: string, newPassword: string) {
+    const user = await UserModel.findById(id);
+    if (!user) {
+      throw new ApiError(HttpStatusCode.NOT_FOUND, "User was not found!");
+    }
+
+    if (user.password && user.password.length > 0) {
+      throw new ApiError(
+        HttpStatusCode.BAD_REQUEST,
+        "A password is already set for this account. Please use Change Password instead."
+      );
+    }
+
+    const hashedPassword = await BcryptInstance.hash(newPassword);
+    const updated = await UserModel.findByIdAndUpdate(
+      user._id,
+      { password: hashedPassword },
+      { new: true }
+    );
+
+    return toSafeUser(updated);
+  }
+
   async changePassword(id: string, data: IChangePassword) {
     const user = await UserModel.findById(id);
     if (!user) {
       throw new ApiError(HttpStatusCode.NOT_FOUND, "User was not found!");
+    }
+
+    if (!user.password) {
+      throw new ApiError(
+        HttpStatusCode.BAD_REQUEST,
+        "No password is set on this social account yet. Please use Set Password first."
+      );
     }
 
     const isPasswordMatched = await BcryptInstance.compare(
@@ -133,7 +254,7 @@ class Service {
     if (!isPasswordMatched) {
       throw new ApiError(
         HttpStatusCode.BAD_REQUEST,
-        "Your old password is wrong. Please provide your correct password"
+        "Your current password is incorrect."
       );
     }
 
@@ -145,12 +266,11 @@ class Service {
     if (isSamePassword) {
       throw new ApiError(
         HttpStatusCode.BAD_REQUEST,
-        "Same password couldn't be changed. Please provide a different password"
+        "New password must be different from your current password."
       );
     }
 
     const newPassword = await BcryptInstance.hash(data.new_password);
-
     await UserModel.findByIdAndUpdate(user._id, { password: newPassword });
   }
 
@@ -164,20 +284,17 @@ class Service {
       user._id,
       { profile_picture },
       { new: true }
-    ).select({ password: 0 });
+    );
 
-    // emit event to delete old image from AWS
-    if (user?.profile_picture) {
-      console.log("[UserService] Delete old profile picture", user?.name);
-      emitter.emit("s3.file.deleted", user?.profile_picture);
-    } else {
-      console.log(
-        "[UserService] User has no old profile picture: ",
-        user?.name
-      );
+    if (
+      user?.profile_picture &&
+      envConfig.aws.file_load_base_url &&
+      user.profile_picture.startsWith(envConfig.aws.file_load_base_url)
+    ) {
+      emitter.emit("s3.file.deleted", user.profile_picture);
     }
 
-    return result;
+    return toSafeUser(result);
   }
 
   async getUserByIdWithPassword(id: string | Types.ObjectId) {
@@ -189,11 +306,11 @@ class Service {
   }
 
   async getUserByIdWithoutPassword(id: string | Types.ObjectId) {
-    const user = await UserModel.findById(id).select({ password: 0 });
+    const user = await UserModel.findById(id);
     if (!user) {
       throw new ApiError(HttpStatusCode.NOT_FOUND, "User was not found");
     }
-    return user;
+    return toSafeUser(user)!;
   }
 
   async getUserByDynamicKeyValue(
@@ -203,16 +320,27 @@ class Service {
     return await UserModel.findOne({ [key]: value });
   }
 
-  async getUserByEmailOrPhoneNumber(credential: string) {
+  async getUserByCredential(credential: string) {
+    const trimmed = credential.trim();
+    const normalized = trimmed.toLowerCase();
     return await UserModel.findOne({
-      $or: [{ phone_number: credential }, { email: credential }],
+      $or: [
+        { email: normalized },
+        { username: normalized },
+        { phone_number: trimmed },
+      ],
     });
   }
 
+  async getUserByEmailOrPhoneNumber(credential: string) {
+    return this.getUserByCredential(credential);
+  }
+
   async updateUserById(id: string | Types.ObjectId, data: Partial<IUser>) {
-    return await UserModel.findByIdAndUpdate(id, data, { new: true }).select({
-      password: 0,
+    const updated = await UserModel.findByIdAndUpdate(id, data, {
+      new: true,
     });
+    return toSafeUser(updated);
   }
 
   async deleteAccount(id: Types.ObjectId) {
@@ -223,14 +351,22 @@ class Service {
     return { id };
   }
 
-  private generateUserName(email: string) {
-    if (!email) {
-      return;
+  private async generateUniqueUsername(email: string): Promise<string> {
+    const rawPrefix = email
+      .split("@")[0]
+      .replace(/[^a-zA-Z0-9_.-]/g, "")
+      .toLowerCase();
+    const prefix = rawPrefix.slice(0, 14) || "user";
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      const uuidPart = UUIDService.generateFirstPart().slice(0, 4);
+      const candidate = `${prefix}${randomNum}${uuidPart}`.toLowerCase();
+      const exists = await UserModel.exists({ username: candidate });
+      if (!exists) return candidate;
     }
-    const uuidPart = UUIDService.generateFirstPart();
-    const emailPrefix = email.split("@")[0].replace(/\./g, "").toLowerCase();
-    const randomNum = Math.floor(1000 + Math.random() * 9000);
-    return `${emailPrefix}${randomNum}${uuidPart}`;
+
+    return `${prefix}_${Date.now()}`.toLowerCase();
   }
 }
 

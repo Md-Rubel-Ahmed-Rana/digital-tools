@@ -41,6 +41,8 @@ const debtNoteSchema = new Schema<INote>(
   schemaOptions
 );
 
+debtNoteSchema.index({ user: 1, status: 1, created_at: -1 });
+
 const db = getAppDb("hisably");
 
 export const NoteModel = db.model<INote>("Note", debtNoteSchema);

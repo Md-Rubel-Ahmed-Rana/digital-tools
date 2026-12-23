@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -14,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { BRAND } from "@/apps/shared/brand";
+import { useLocale } from "@/i18n/LocaleProvider";
 
 const SPOTLIGHT_FEATURES = [
   {
@@ -39,6 +42,7 @@ const SPOTLIGHT_FEATURES = [
 ];
 
 export function FeaturedSpotlight() {
+  const { t } = useLocale();
   return (
     <section className="border-y border-slate-200 bg-white py-20 dark:border-slate-800 dark:bg-[#081326]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -133,14 +137,13 @@ export function FeaturedSpotlight() {
           {/* Copy */}
           <div className="order-1 lg:order-2 lg:col-span-6 space-y-6">
             <Badge className="bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-50 dark:bg-cyan-950/70 dark:text-cyan-300 dark:border-cyan-800">
-              Flagship Studio Live Now
+              {t.home.spotlightBadge}
             </Badge>
             <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              Image to PDF Studio — Built for Branded, Professional Output
+              {t.home.spotlightTitle}
             </h2>
             <p className="text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              Unlike generic converters that dump raw images into blank pages,{" "}
-              <strong className="text-slate-900 dark:text-white">Digital Tools</strong> wraps every image in an editorial-grade page frame complete with editable titles, brand identity, and ownership watermarks.
+              {t.home.spotlightSub}
             </p>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -168,13 +171,13 @@ export function FeaturedSpotlight() {
                 className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold shadow-md shadow-blue-500/20 hover:opacity-95"
               >
                 <Link href="/image-to-pdf">
-                  Try Image to PDF Studio
+                  {t.home.spotlightBtn}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                Runs 100% locally in your browser
+                {t.home.spotlightLocalNote}
               </span>
             </div>
           </div>

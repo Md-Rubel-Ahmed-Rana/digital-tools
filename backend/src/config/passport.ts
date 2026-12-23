@@ -4,23 +4,37 @@ import { StrategyConfigs } from "@/utils/OAuth";
 
 const { google } = StrategyConfigs;
 
-// Configure google strategy
 passport.use(
-  new GoogleStrategy(google, (accessToken, refreshToken, profile, done) => {
-    try {
-      console.log({ profile });
-      const { displayName, emails, photos } = profile;
-      if (displayName && emails && photos) {
-        const user = {
+  new GoogleStrategy(
+    google,
+    (_accessToken, _refreshToken, profile, done) => {
+      try {
+        const primaryEmail = profile.emails?.[0]?.value?.trim().toLowerCase();
+        if (!primaryEmail) {
+          return done(
+            new Error("Google account did not return an email address."),
+            undefined
+          );
+        }
+
+        const displayName =
+          profile.displayName?.trim() ||
+          [profile.name?.givenName, profile.name?.familyName]
+            .filter(Boolean)
+            .join(" ")
+            .trim() ||
+          primaryEmail.split("@")[0];
+
+        const avatar = profile.photos?.[0]?.value || "";
+
+        return done(null, {
           name: displayName,
-          email: emails[0].value,
-          profile_picture: photos[0].value,
-        };
-        done(null, user);
+          email: primaryEmail,
+          profile_picture: avatar,
+        });
+      } catch (error) {
+        return done(error as Error, undefined);
       }
-    } catch (error) {
-      console.log("Failed to login with Google", error);
-      done(error, undefined);
     }
-  })
+  )
 );

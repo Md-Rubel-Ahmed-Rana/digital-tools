@@ -17,13 +17,22 @@ import {
   Search,
   Sparkles,
   Video,
+  Wallet,
   Wand2,
 } from "lucide-react";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useLocale } from "@/i18n/LocaleProvider";
+import { formatMessage } from "@/i18n/types";
 import {
   DIGITAL_TOOLS_CATALOG,
   TOOL_CATEGORIES,
@@ -31,7 +40,11 @@ import {
   type ToolCategory,
 } from "@/apps/shared/tools-catalog";
 
-const ICON_MAP: Record<DigitalToolItem["iconName"], React.ComponentType<{ className?: string }>> = {
+const ICON_MAP: Record<
+  DigitalToolItem["iconName"],
+  React.ComponentType<{ className?: string }>
+> = {
+  Wallet,
   FileText,
   Image: FileImage,
   FileEdit,
@@ -47,6 +60,7 @@ const ICON_MAP: Record<DigitalToolItem["iconName"], React.ComponentType<{ classN
 };
 
 export function ToolsDirectory() {
+  const { t } = useLocale();
   const [category, setCategory] = useState<"all" | ToolCategory>("all");
   const [search, setSearch] = useState("");
 
@@ -71,17 +85,13 @@ export function ToolsDirectory() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <Badge className="bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-100 dark:bg-blue-950/80 dark:text-cyan-300 dark:border-blue-800">
-              All-In-One Toolkit
+              {t.home.toolsBadge}
             </Badge>
             <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              Explore the Digital Tools Suite
+              {t.home.toolsTitle}
             </h2>
             <p className="text-base text-slate-600 dark:text-slate-300">
-              Start right away with our live{" "}
-              <Link href="/image-to-pdf" className="font-semibold text-blue-700 underline underline-offset-4 dark:text-cyan-400">
-                Image to PDF Studio
-              </Link>
-              , and preview the upcoming converters, editors, and smart scanners joining the workspace.
+              {t.home.toolsSubtitle}
             </p>
           </div>
 
@@ -91,7 +101,7 @@ export function ToolsDirectory() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search tools (e.g. PDF, PNG, OCR, Video)..."
+              placeholder={t.home.searchToolsPlaceholder}
               className="h-11 bg-white pl-10 border-slate-200 shadow-xs dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
               aria-label="Search digital tools"
             />
@@ -111,7 +121,7 @@ export function ToolsDirectory() {
                 value={cat.id}
                 className="rounded-lg px-3.5 py-2 text-xs font-semibold sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-cyan-500 data-[state=active]:text-white"
               >
-                {cat.label}
+                {t.home.categories[cat.id]}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -121,7 +131,7 @@ export function ToolsDirectory() {
         {filteredTools.length === 0 ? (
           <Card className="border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
             <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-              No tools matched &ldquo;{search}&rdquo;. Try clearing your search filter.
+              {t.home.noToolsMatched}
             </p>
           </Card>
         ) : (
@@ -155,11 +165,11 @@ export function ToolsDirectory() {
                           variant="outline"
                           className="border-slate-200 text-[11px] text-slate-500 dark:border-slate-700 dark:text-slate-400"
                         >
-                          {tool.categoryLabel}
+                          {t.home.categories[tool.category]}
                         </Badge>
                         {isLive ? (
                           <Badge className="bg-emerald-500/15 text-emerald-700 border border-emerald-300 font-semibold dark:text-emerald-300 dark:border-emerald-700">
-                            Live Studio
+                            {t.home.liveBadge}
                           </Badge>
                         ) : (
                           <Badge
@@ -167,7 +177,7 @@ export function ToolsDirectory() {
                             className="bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
                           >
                             <Clock className="mr-1 h-3 w-3" />
-                            Soon
+                            {t.home.soonBadge}
                           </Badge>
                         )}
                       </div>
@@ -189,7 +199,9 @@ export function ToolsDirectory() {
                         >
                           <Check
                             className={`h-3.5 w-3.5 shrink-0 ${
-                              isLive ? "text-cyan-600 dark:text-cyan-400" : "text-slate-400 dark:text-slate-500"
+                              isLive
+                                ? "text-cyan-600 dark:text-cyan-400"
+                                : "text-slate-400 dark:text-slate-500"
                             }`}
                           />
                           <span>{h}</span>
@@ -205,7 +217,7 @@ export function ToolsDirectory() {
                         className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold hover:opacity-95"
                       >
                         <Link href={tool.href}>
-                          Open {tool.name}
+                          {formatMessage(t.home.openTool, { name: tool.name })}
                           <ArrowRight className="h-4 w-4" />
                         </Link>
                       </Button>
@@ -215,7 +227,7 @@ export function ToolsDirectory() {
                         disabled
                         className="w-full border-slate-200 text-slate-400 dark:border-slate-800 dark:text-slate-500"
                       >
-                        In Active Roadmap
+                        {t.home.inRoadmap}
                       </Button>
                     )}
                   </CardFooter>

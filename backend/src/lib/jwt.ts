@@ -11,38 +11,40 @@ import { HttpStatusCode } from "./httpStatus";
 import { cookieManager } from "@/shared/cookie";
 import { IRoles } from "@/constants/roles";
 import { IUser } from "@/modules/users/users.interface";
+import { UserModel } from "@/modules/users/users.model";
+import { USER_STATUS } from "@/modules/users/users.enum";
 
 class JWT {
   private signToken = async (
-    payload: Partial<IUser>,
+    payload: Partial<IUser> | IJWtPayload,
     secret: string,
     expiresIn: string
   ): Promise<string> => {
-    return jwt.sign(payload, secret, { expiresIn } as any);
+    return jwt.sign(payload as object, secret, { expiresIn } as any);
   };
 
   private generateAccessToken = async (
-    payload: Partial<IUser>
+    payload: Partial<IUser> | IJWtPayload
   ): Promise<string> => {
     return this.signToken(
       payload,
       envConfig.jwt.secret,
-      envConfig.jwt.access_token_expires
+      envConfig.jwt.access_token_expires || "7d"
     );
   };
 
   private generateRefreshToken = async (
-    payload: Partial<IUser>
+    payload: Partial<IUser> | IJWtPayload
   ): Promise<string> => {
     return this.signToken(
       payload,
       envConfig.jwt.secret,
-      envConfig.jwt.refresh_token_expires
+      envConfig.jwt.refresh_token_expires || "30d"
     );
   };
 
   async generateTokens(
-    payload: Partial<IUser>
+    payload: Partial<IUser> | IJWtPayload
   ): Promise<{ access_token: string; refresh_token: string }> {
     const access_token = await this.generateAccessToken(payload);
     const refresh_token = await this.generateRefreshToken(payload);
@@ -55,7 +57,7 @@ class JWT {
 
   authenticate(allowedRoles?: IRoles[]) {
     return async (req: Request, res: Response, next: NextFunction) => {
-      const { access_token, refresh_token } = this.extractTokens(req, "header");
+      const { access_token, refresh_token } = this.extractTokens(req);
 
       if (!access_token && !refresh_token) {
         return next(
@@ -66,21 +68,23 @@ class JWT {
         );
       }
 
+      if (!access_token && refresh_token) {
+        return this.handleExpiredAccessToken(
+          refresh_token,
+          req,
+          res,
+          next,
+          allowedRoles
+        );
+      }
+
       try {
-        if (!access_token) {
-          return next(
-            new ApiError(
-              HttpStatusCode.UNAUTHORIZED,
-              "Unauthenticated access. Please login to access resource(s)"
-            )
-          );
-        }
         const payload = jwt.verify(
-          access_token,
+          access_token!,
           envConfig.jwt.secret
         ) as unknown as IJWtPayload;
 
-        if (!payload.id) {
+        if (!payload?.id) {
           return next(
             new ApiError(
               HttpStatusCode.UNAUTHORIZED,
@@ -96,20 +100,18 @@ class JWT {
             );
           }
         }
-        console.log({ payload });
+
         req.user = payload;
-        next();
+        return next();
       } catch (error: any) {
-        if (error instanceof TokenExpiredError) {
-          if (!refresh_token) {
-            return next(
-              new ApiError(
-                HttpStatusCode.UNAUTHORIZED,
-                "Unauthenticated access. Please login to access resource(s)"
-              )
-            );
-          }
-          return this.handleExpiredAccessToken(refresh_token, res, next);
+        if (error instanceof TokenExpiredError && refresh_token) {
+          return this.handleExpiredAccessToken(
+            refresh_token,
+            req,
+            res,
+            next,
+            allowedRoles
+          );
         }
 
         if (error?.statusCode === HttpStatusCode.FORBIDDEN) {
@@ -117,8 +119,13 @@ class JWT {
             new ApiError(HttpStatusCode.FORBIDDEN, "Forbidden: Access denied")
           );
         }
+
+        cookieManager.clearTokens(res);
         return next(
-          new ApiError(HttpStatusCode.UNAUTHORIZED, "Authentication failed")
+          new ApiError(
+            HttpStatusCode.UNAUTHORIZED,
+            "Authentication failed. Please login again."
+          )
         );
       }
     };
@@ -133,10 +140,7 @@ class JWT {
     }
 
     try {
-      // Decode and verify token using the app's JWT secret
       const decoded = jwt.verify(token, envConfig.jwt.secret) as JwtPayload;
-
-      // Return decoded data for further use (e.g., user ID, email, etc.)
       return decoded;
     } catch (error) {
       if (error instanceof TokenExpiredError) {
@@ -160,67 +164,96 @@ class JWT {
     }
   }
 
-  private extractTokens(
-    req: Request,
-    sourceType: "cookie" | "header"
-  ): {
+  private extractTokens(req: Request): {
     access_token: string | undefined;
     refresh_token: string | undefined;
   } {
-    let access_token = undefined;
-    let refresh_token = undefined;
-
-    if (sourceType === "cookie") {
-      access_token = req.cookies[envConfig.jwt.access_cookie_name] || undefined;
-      refresh_token =
-        req.cookies[envConfig.jwt.refresh_cookie_name] || undefined;
-    } else if (sourceType === "header") {
-      access_token = req.headers["authorization"] || undefined;
-      refresh_token = req.headers["x-refresh-token"] || undefined;
-    }
-
-    console.log({ sourceType, access_token, refresh_token });
+    const access_token =
+      req.cookies?.[envConfig.jwt.access_cookie_name] || undefined;
+    const refresh_token =
+      req.cookies?.[envConfig.jwt.refresh_cookie_name] || undefined;
 
     return { access_token, refresh_token };
   }
 
   private handleExpiredAccessToken = async (
     refresh_token: string,
+    req: Request,
     res: Response,
-    next: NextFunction
+    next: NextFunction,
+    allowedRoles?: IRoles[]
   ) => {
     try {
-      const result = jwt.verify(
+      const decoded = jwt.verify(
         refresh_token,
         envConfig.jwt.secret
       ) as IJWtPayload;
 
+      if (!decoded?.id) {
+        cookieManager.clearTokens(res);
+        return next(
+          new ApiError(HttpStatusCode.UNAUTHORIZED, "Invalid refresh token")
+        );
+      }
+
+      const user = await UserModel.findById(decoded.id).select({ password: 0 });
+      if (!user) {
+        cookieManager.clearTokens(res);
+        return next(
+          new ApiError(HttpStatusCode.UNAUTHORIZED, "User session invalid")
+        );
+      }
+
+      if (user.status === USER_STATUS.BANNED) {
+        cookieManager.clearTokens(res);
+        return next(
+          new ApiError(
+            HttpStatusCode.FORBIDDEN,
+            "Your account has been banned. Please contact support."
+          )
+        );
+      }
+
+      if (user.status === USER_STATUS.INACTIVE) {
+        cookieManager.clearTokens(res);
+        return next(
+          new ApiError(
+            HttpStatusCode.UNAUTHORIZED,
+            "Your account is inactive."
+          )
+        );
+      }
+
       const payload: IJWtPayload = {
-        id: result.id,
-        email: result?.email,
-        role: result?.role,
+        id: user._id.toString(),
+        email: user.email,
+        username: user.username,
+        role: user.role as IRoles,
       };
+
+      if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
+        if (!allowedRoles.includes(payload.role)) {
+          return next(
+            new ApiError(HttpStatusCode.FORBIDDEN, "Forbidden: Access denied")
+          );
+        }
+      }
+
       const { access_token, refresh_token: new_refresh_token } =
         await this.generateTokens(payload);
       cookieManager.setTokens(res, access_token, new_refresh_token);
+      req.user = payload;
 
-      next();
+      return next();
     } catch (error) {
-      if (error instanceof TokenExpiredError) {
-        return this.logoutUser(res);
-      }
-      throw new ApiError(HttpStatusCode.UNAUTHORIZED, "Unauthenticated access");
+      cookieManager.clearTokens(res);
+      return next(
+        new ApiError(
+          HttpStatusCode.UNAUTHORIZED,
+          "Session expired. Please login again."
+        )
+      );
     }
-  };
-
-  private logoutUser = (res: Response) => {
-    cookieManager.clearTokens(res);
-    return res.status(HttpStatusCode.OK).json({
-      statusCode: HttpStatusCode.OK,
-      success: true,
-      message: "You have logged out",
-      data: null,
-    });
   };
 }
 

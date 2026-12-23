@@ -14,6 +14,7 @@
     "moduleResolution": "node",
     "paths": {
       "@/common/*": ["common/*"],
+      "@/apps/*": ["apps/*"],
       "@/config/*": ["config/*"],
       "@/constants/*": ["constants/*"],
       "@/email-templates/*": ["email-templates/*"],

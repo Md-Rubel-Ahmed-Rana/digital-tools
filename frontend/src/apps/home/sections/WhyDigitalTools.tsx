@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import {
   Cpu,
@@ -9,6 +11,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { useLocale } from "@/i18n/LocaleProvider";
 
 const ADVANTAGES = [
   {
@@ -45,18 +48,19 @@ const ADVANTAGES = [
 ];
 
 export function WhyDigitalTools() {
+  const { t } = useLocale();
   return (
     <section id="why-digital-tools" className="border-y border-slate-200 bg-white py-20 dark:border-slate-800 dark:bg-[#081326]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="max-w-2xl space-y-3">
           <Badge className="bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-50 dark:bg-cyan-950/70 dark:text-cyan-300 dark:border-cyan-800">
-            Built for Trust
+            {t.home.whyBadge}
           </Badge>
           <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            Why Creators &amp; Teams Choose Digital Tools
+            {t.home.whyTitle}
           </h2>
           <p className="text-base text-slate-600 dark:text-slate-300">
-            Fast local processing, polished UI components, and reliable document output.
+            {t.home.whySub}
           </p>
         </div>
 

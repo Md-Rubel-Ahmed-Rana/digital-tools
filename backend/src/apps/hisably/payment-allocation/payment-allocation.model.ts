@@ -2,6 +2,7 @@ import { Schema } from "mongoose";
 import { IPaymentAllocation } from "./payment-allocation.interface";
 import { schemaOptions } from "@/utils/schemaOptions";
 import { getAppDb } from "@/config/mongoDbConnection";
+import { isValidTakaAmount } from "../hisably.helpers";
 
 const paymentAllocationSchema = new Schema<IPaymentAllocation>(
   {
@@ -26,16 +27,19 @@ const paymentAllocationSchema = new Schema<IPaymentAllocation>(
     amount: {
       type: Number,
       required: true,
-      min: 1,
+      min: 0.01,
       validate: {
-        validator: Number.isSafeInteger,
+        validator: isValidTakaAmount,
         message:
-          "allocation amount must be a safe integer in minor currency units.",
+          "Allocation amount must be a valid positive number in Taka (up to 2 decimals).",
       },
     },
   },
   schemaOptions
 );
+
+paymentAllocationSchema.index({ user: 1, note_item: 1 });
+paymentAllocationSchema.index({ user: 1, payment: 1 });
 
 const db = getAppDb("hisably");
 
