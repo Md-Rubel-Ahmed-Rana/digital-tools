@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BRAND } from "@/apps/shared/brand";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { FadeInView } from "@/components/motion/MotionPrimitives";
 
 const FAQS = [
   {
@@ -43,7 +44,7 @@ export function FaqAndCta() {
     <>
       {/* Section 8: FAQ */}
       <section id="faq" className="border-t border-slate-200 bg-white py-20 dark:border-slate-800 dark:bg-[#081326]">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-10">
+        <FadeInView className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center space-y-3">
             <Badge className="bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700">
               <HelpCircle className="mr-1 h-3.5 w-3.5 text-blue-600 dark:text-cyan-400" />
@@ -59,7 +60,7 @@ export function FaqAndCta() {
               <AccordionItem
                 key={item.q}
                 value={`faq-${idx}`}
-                className="rounded-xl border border-slate-200 bg-slate-50/50 px-5 dark:border-slate-800 dark:bg-slate-900/70"
+                className="rounded-xl border border-slate-200 bg-slate-50/50 px-5 transition-colors hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-cyan-800"
               >
                 <AccordionTrigger className="py-4 text-left text-base font-semibold text-slate-900 hover:no-underline dark:text-white">
                   {item.q}
@@ -70,13 +71,13 @@ export function FaqAndCta() {
               </AccordionItem>
             ))}
           </Accordion>
-        </div>
+        </FadeInView>
       </section>
 
       {/* Section 9: Final Conversion CTA Banner */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#07152b] via-[#0b274d] to-[#0a4d68] py-18 text-white">
         <div className="bg-grid-light pointer-events-none absolute inset-0 opacity-50" />
-        <div className="relative mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8 space-y-6">
+        <FadeInView className="relative mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8 space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-4 py-1.5 text-xs font-semibold text-cyan-200">
             <Sparkles className="h-3.5 w-3.5" />
             <span>{BRAND.name} • {BRAND.slogan}</span>
@@ -108,7 +109,7 @@ export function FaqAndCta() {
               <Link href="/#tools">{t.home.ctaViewUpcoming}</Link>
             </Button>
           </div>
-        </div>
+        </FadeInView>
       </section>
     </>
   );

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Download,
@@ -256,93 +257,101 @@ export function Navbar() {
       </div>
 
       {/* Mobile Dropdown */}
-      {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-slate-800 dark:bg-[#071224]">
-          <div className="flex flex-col gap-1.5">
-            {navLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <Link
-              href={user ? "/hisably/dashboard" : "/hisably"}
-              onClick={() => setMobileOpen(false)}
-              className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-slate-800"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Wallet className="h-4 w-4" />
-                {t.nav.hisablyFullTitle}
-              </span>
-              <Badge className="border-0 bg-emerald-600 text-[10px] text-white">
-                {t.nav.live}
-              </Badge>
-            </Link>
-            {canInstall && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  void triggerInstall();
-                }}
-                className="flex items-center justify-between rounded-lg border border-cyan-200 bg-cyan-50 px-3.5 py-2.5 text-sm font-semibold text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300"
-              >
-                <span>{t.nav.installFullApp}</span>
-                <Download className="h-4 w-4" />
-              </button>
-            )}
-            <Link
-              href="/image-to-pdf"
-              onClick={() => setMobileOpen(false)}
-              className="mt-1 flex items-center justify-between rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2.5 text-sm font-semibold text-white"
-            >
-              <span>{t.nav.launchImageToPdf}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            {user ? (
-              <>
+      <AnimatePresence initial={false}>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-t border-slate-200 bg-white lg:hidden dark:border-slate-800 dark:bg-[#071224]"
+          >
+            <div className="flex flex-col gap-1.5 px-4 py-4">
+              {navLinks.map((item) => (
                 <Link
-                  href="/auth/profile"
+                  key={item.href}
+                  href={item.href}
                   onClick={() => setMobileOpen(false)}
                   className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
-                  {t.nav.accountProfile} ({user.name})
+                  {item.label}
                 </Link>
+              ))}
+              <Link
+                href={user ? "/hisably/dashboard" : "/hisably"}
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-slate-800"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Wallet className="h-4 w-4" />
+                  {t.nav.hisablyFullTitle}
+                </span>
+                <Badge className="border-0 bg-emerald-600 text-[10px] text-white">
+                  {t.nav.live}
+                </Badge>
+              </Link>
+              {canInstall && (
                 <button
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
-                    void handleLogout();
+                    void triggerInstall();
                   }}
-                  className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive hover:bg-destructive/10"
+                  className="flex items-center justify-between rounded-lg border border-cyan-200 bg-cyan-50 px-3.5 py-2.5 text-sm font-semibold text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300"
                 >
-                  {t.nav.signOut}
+                  <span>{t.nav.installFullApp}</span>
+                  <Download className="h-4 w-4" />
                 </button>
-              </>
-            ) : (
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/auth/login" onClick={() => setMobileOpen(false)}>
-                    {t.nav.signIn}
-                  </Link>
-                </Button>
-                <Button asChild size="sm">
+              )}
+              <Link
+                href="/image-to-pdf"
+                onClick={() => setMobileOpen(false)}
+                className="mt-1 flex items-center justify-between rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2.5 text-sm font-semibold text-white"
+              >
+                <span>{t.nav.launchImageToPdf}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              {user ? (
+                <>
                   <Link
-                    href="/auth/register"
+                    href="/auth/profile"
                     onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    {t.nav.createAccount}
+                    {t.nav.accountProfile} ({user.name})
                   </Link>
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      void handleLogout();
+                    }}
+                    className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive hover:bg-destructive/10"
+                  >
+                    {t.nav.signOut}
+                  </button>
+                </>
+              ) : (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/auth/login" onClick={() => setMobileOpen(false)}>
+                      {t.nav.signIn}
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm">
+                    <Link
+                      href="/auth/register"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {t.nav.createAccount}
+                    </Link>
+                  </Button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

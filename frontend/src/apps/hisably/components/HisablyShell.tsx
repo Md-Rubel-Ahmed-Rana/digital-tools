@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -28,6 +29,7 @@ import {
 import { AuthGuard } from "@/apps/auth/AuthGuard";
 import { ThemeToggle } from "@/apps/shared/ThemeToggle";
 import { LanguageToggle } from "@/apps/shared/LanguageToggle";
+import { PageTransition } from "@/components/motion/MotionPrimitives";
 import { BRAND } from "@/apps/shared/brand";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { Button } from "@/components/ui/button";
@@ -163,14 +165,21 @@ export function HisablyShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                  className={`relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                     active
-                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      ? "text-emerald-700 dark:text-emerald-300"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="hisably-active-nav"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 rounded-xl bg-emerald-500/15"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-4 w-4 shrink-0" />
+                  <span className="relative z-10 truncate">{item.label}</span>
                 </Link>
               );
             })}
@@ -351,67 +360,77 @@ export function HisablyShell({
           </header>
 
           {/* Mobile Nav Drawer */}
-          {mobileMenuOpen && (
-            <div className="border-b border-border bg-card px-4 py-3 lg:hidden">
-              <div className="mb-3 flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setPaymentOpen(true);
-                  }}
-                  className="bg-emerald-600 text-white hover:bg-emerald-700"
-                >
-                  <Plus className="h-4 w-4" />
-                  {t.hisably.recordPayment}
-                </Button>
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/" onClick={() => setMobileMenuOpen(false)}>
-                    <Home className="h-4 w-4" />
-                    {t.common.home}
-                  </Link>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={loggingOut}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    void handleLogout();
-                  }}
-                  className="border-destructive/30 text-destructive hover:bg-destructive/10"
-                >
-                  <LogOut className="h-4 w-4" />
-                  {t.hisably.logout}
-                </Button>
-              </div>
-              <nav className="grid grid-cols-2 gap-1.5">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active =
-                    pathname === item.href ||
-                    (item.href !== "/hisably/dashboard" &&
-                      pathname?.startsWith(item.href));
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${
-                        active
-                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                          : "text-muted-foreground hover:bg-muted"
-                      }`}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden border-b border-border bg-card lg:hidden"
+              >
+                <div className="px-4 py-3">
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setPaymentOpen(true);
+                      }}
+                      className="bg-emerald-600 text-white hover:bg-emerald-700"
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-          )}
+                      <Plus className="h-4 w-4" />
+                      {t.hisably.recordPayment}
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/" onClick={() => setMobileMenuOpen(false)}>
+                        <Home className="h-4 w-4" />
+                        {t.common.home}
+                      </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={loggingOut}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        void handleLogout();
+                      }}
+                      className="border-destructive/30 text-destructive hover:bg-destructive/10"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      {t.hisably.logout}
+                    </Button>
+                  </div>
+                  <nav className="grid grid-cols-2 gap-1.5">
+                    {navItems.map((item) => {
+                      const Icon = item.icon;
+                      const active =
+                        pathname === item.href ||
+                        (item.href !== "/hisably/dashboard" &&
+                          pathname?.startsWith(item.href));
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${
+                            active
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              : "text-muted-foreground hover:bg-muted"
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Page Content */}
           <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-clip p-3 sm:p-6">
@@ -420,7 +439,7 @@ export function HisablyShell({
                 {actions}
               </div>
             )}
-            {children}
+            <PageTransition key={pathname}>{children}</PageTransition>
           </main>
         </div>
       </div>

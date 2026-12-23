@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { BRAND } from "@/apps/shared/brand";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { FadeInView, HoverLift } from "@/components/motion/MotionPrimitives";
 
 const SPOTLIGHT_FEATURES = [
   {
@@ -48,7 +49,8 @@ export function FeaturedSpotlight() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           {/* Visual Blueprint Preview */}
-          <div className="order-2 lg:order-1 lg:col-span-6">
+          <FadeInView x={-24} y={0} className="order-2 lg:order-1 lg:col-span-6">
+            <HoverLift y={-4} scale={1.01}>
             <div className="relative rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-100 via-blue-50/50 to-cyan-50/60 p-6 sm:p-8 shadow-inner dark:border-slate-800 dark:from-slate-900 dark:via-[#0b1f3a] dark:to-[#09293e]">
               <Badge className="mb-4 bg-white text-blue-700 border border-blue-200 shadow-xs dark:bg-slate-900 dark:text-cyan-300 dark:border-slate-700">
                 <Award className="mr-1 h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
@@ -132,10 +134,11 @@ export function FeaturedSpotlight() {
                 </div>
               </Card>
             </div>
-          </div>
+            </HoverLift>
+          </FadeInView>
 
           {/* Copy */}
-          <div className="order-1 lg:order-2 lg:col-span-6 space-y-6">
+          <FadeInView x={24} y={0} delay={0.08} className="order-1 lg:order-2 lg:col-span-6 space-y-6">
             <Badge className="bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-50 dark:bg-cyan-950/70 dark:text-cyan-300 dark:border-cyan-800">
               {t.home.spotlightBadge}
             </Badge>
@@ -180,7 +183,7 @@ export function FeaturedSpotlight() {
                 {t.home.spotlightLocalNote}
               </span>
             </div>
-          </div>
+          </FadeInView>
         </div>
       </div>
     </section>

@@ -11,6 +11,11 @@ import {
 } from "@/features/hisably";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { formatMessage } from "@/i18n/types";
+import {
+  HoverLift,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 import { formatBdt, formatShortDate } from "../utils/money";
 import { HisablyShell } from "../components/HisablyShell";
 import {
@@ -225,9 +230,15 @@ export default function HisablyTransactionsView() {
             </div>
           </Card>
         ) : (
-          <div className="space-y-3">
+          <StaggerContainer
+            immediate
+            staggerDelay={0.04}
+            className="space-y-3"
+          >
             {payments.map((payment) => (
-              <Card key={payment.id} className="border-border bg-card py-4">
+              <StaggerItem key={payment.id} y={10}>
+                <HoverLift y={-2} scale={1.004}>
+                  <Card className="border-border bg-card py-4 transition-colors hover:border-primary/30">
                 <CardContent className="space-y-3">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div className="space-y-1">
@@ -315,7 +326,9 @@ export default function HisablyTransactionsView() {
                     </div>
                   )}
                 </CardContent>
-              </Card>
+                  </Card>
+                </HoverLift>
+              </StaggerItem>
             ))}
 
             {meta && (meta.totalPages || 1) > 1 && (
@@ -347,7 +360,7 @@ export default function HisablyTransactionsView() {
                 </div>
               </div>
             )}
-          </div>
+          </StaggerContainer>
         )}
       </div>
 

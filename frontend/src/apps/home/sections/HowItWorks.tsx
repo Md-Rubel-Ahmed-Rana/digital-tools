@@ -5,6 +5,12 @@ import { Download, SlidersHorizontal, UploadCloud } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLocale } from "@/i18n/LocaleProvider";
+import {
+  FadeInView,
+  HoverLift,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 
 const STEPS = [
   {
@@ -35,7 +41,7 @@ export function HowItWorks() {
   return (
     <section id="how-it-works" className="bg-slate-50 py-20 dark:bg-[#060f1e]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="mx-auto max-w-2xl text-center space-y-3">
+        <FadeInView className="mx-auto max-w-2xl text-center space-y-3">
           <Badge className="bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-100 dark:bg-blue-950/80 dark:text-cyan-300 dark:border-blue-800">
             {t.home.howBadge}
           </Badge>
@@ -45,34 +51,37 @@ export function HowItWorks() {
           <p className="text-base text-slate-600 dark:text-slate-300">
             {t.home.howSub}
           </p>
-        </div>
+        </FadeInView>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <StaggerContainer className="grid gap-6 md:grid-cols-3">
           {STEPS.map((item) => {
             const Icon = item.icon;
             return (
-              <Card
-                key={item.step}
-                className="relative overflow-hidden border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900/75"
-              >
-                <CardContent className="p-7 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${item.accent} text-white shadow-sm`}
-                    >
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <span className="font-mono text-3xl font-black text-slate-200 dark:text-slate-800">
-                      {item.step}
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">{item.title}</h3>
-                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{item.desc}</p>
-                </CardContent>
-              </Card>
+              <StaggerItem key={item.step}>
+                <HoverLift>
+                  <Card
+                    className="group relative h-full overflow-hidden border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-lg dark:border-slate-800 dark:bg-slate-900/75"
+                  >
+                    <CardContent className="p-7 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div
+                          className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${item.accent} text-white shadow-sm transition-transform duration-300 group-hover:scale-110`}
+                        >
+                          <Icon className="h-6 w-6" />
+                        </div>
+                        <span className="font-mono text-3xl font-black text-slate-200 dark:text-slate-800">
+                          {item.step}
+                        </span>
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-900 dark:text-white">{item.title}</h3>
+                      <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{item.desc}</p>
+                    </CardContent>
+                  </Card>
+                </HoverLift>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerContainer>
       </div>
     </section>
   );

@@ -67,7 +67,9 @@ const DEFAULT_SETTINGS: PdfExportSettings = {
   brandTheme: "ocean",
 };
 
-function getImageDimensions(url: string): Promise<{ width: number; height: number }> {
+function getImageDimensions(
+  url: string,
+): Promise<{ width: number; height: number }> {
   return new Promise((resolve) => {
     const img = new window.Image();
     img.onload = () =>
@@ -123,7 +125,7 @@ export default function ImageToPdf() {
     const incoming = Array.from(fileList).filter(
       (f) =>
         f.type.startsWith("image/") ||
-        /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(f.name)
+        /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(f.name),
     );
 
     if (incoming.length === 0) {
@@ -149,7 +151,7 @@ export default function ImageToPdf() {
           sizeBytes: file.size,
           rotation: 0,
         };
-      })
+      }),
     );
 
     setPages((prev) => [...prev, ...newItems]);
@@ -173,7 +175,7 @@ export default function ImageToPdf() {
 
   const handleResetTitle = (id: string) => {
     setPages((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, title: p.fileName } : p))
+      prev.map((p) => (p.id === id ? { ...p, title: p.fileName } : p)),
     );
   };
 
@@ -182,8 +184,8 @@ export default function ImageToPdf() {
       prev.map((p) =>
         p.id === id
           ? { ...p, rotation: ((p.rotation + 90) % 360) as 0 | 90 | 180 | 270 }
-          : p
-      )
+          : p,
+      ),
     );
   };
 
@@ -223,7 +225,7 @@ export default function ImageToPdf() {
 
   const handleSortByName = () => {
     setPages((prev) =>
-      [...prev].sort((a, b) => a.fileName.localeCompare(b.fileName))
+      [...prev].sort((a, b) => a.fileName.localeCompare(b.fileName)),
     );
     setSelectedIndex(0);
   };
@@ -242,7 +244,7 @@ export default function ImageToPdf() {
       prev.map((p) => ({
         ...p,
         title: p.title.replace(/\.[^/.]+$/, "") || p.fileName,
-      }))
+      })),
     );
   };
 
@@ -287,7 +289,10 @@ export default function ImageToPdf() {
     }
   };
 
-  const safeSelectedIndex = Math.min(selectedIndex, Math.max(0, pages.length - 1));
+  const safeSelectedIndex = Math.min(
+    selectedIndex,
+    Math.max(0, pages.length - 1),
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-[#060f1e] dark:text-slate-100">
@@ -307,7 +312,7 @@ export default function ImageToPdf() {
                   Back to Home
                 </Link>
                 <span className="text-slate-300 dark:text-slate-700">/</span>
-                <Badge className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-0 text-[11px]">
+                <Badge className="bg-linear-to-r from-blue-600 to-cyan-500 text-white border-0 text-[11px]">
                   <Sparkles className="mr-1 h-3 w-3" />
                   Image to PDF Studio
                 </Badge>
@@ -316,18 +321,29 @@ export default function ImageToPdf() {
                 Convert Images to Branded, Watermarked PDF
               </h1>
               <p className="max-w-2xl text-sm text-slate-600 dark:text-slate-300">
-                Each image becomes a dedicated PDF page with an editable title (defaulting to the filename), {BRAND.name} header &amp; footer branding, and ownership watermark.
+                Each image becomes a dedicated PDF page with an editable title
+                (defaulting to the filename), {BRAND.name} header &amp; footer
+                branding, and ownership watermark.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+              <Badge
+                variant="outline"
+                className="border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              >
                 1 Image = 1 Page
               </Badge>
-              <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+              <Badge
+                variant="outline"
+                className="border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              >
                 Editable Page Titles
               </Badge>
-              <Badge variant="outline" className="border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300">
+              <Badge
+                variant="outline"
+                className="border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300"
+              >
                 <Stamp className="mr-1 h-3 w-3" />
                 Digital Tools Watermark
               </Badge>
@@ -402,7 +418,7 @@ export default function ImageToPdf() {
             >
               {pages.length === 0 ? (
                 <div className="mx-auto max-w-md space-y-4">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-500/20">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-500/20">
                     <ImagePlus className="h-8 w-8" />
                   </div>
                   <div className="space-y-1.5">
@@ -410,12 +426,13 @@ export default function ImageToPdf() {
                       Drop your images here, or click to browse
                     </h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
-                      Supports PNG, JPG, JPEG, WebP, GIF, BMP, and SVG. Every image becomes one titled PDF page.
+                      Supports PNG, JPG, JPEG, WebP, GIF, BMP, and SVG. Every
+                      image becomes one titled PDF page.
                     </p>
                   </div>
                   <Button
                     type="button"
-                    className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold"
+                    className="bg-linear-to-r from-blue-600 to-cyan-500 text-white font-semibold"
                   >
                     <FolderPlus className="h-4 w-4" />
                     Select Images
@@ -432,7 +449,8 @@ export default function ImageToPdf() {
                         Drop more images or click to add pages
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {pages.length} page{pages.length > 1 ? "s" : ""} ready in queue
+                        {pages.length} page{pages.length > 1 ? "s" : ""} ready
+                        in queue
                       </p>
                     </div>
                   </div>
@@ -540,8 +558,12 @@ export default function ImageToPdf() {
                 <CardContent className="space-y-5">
                   <Tabs defaultValue="preview" className="w-full">
                     <TabsList className="grid w-full grid-cols-2">
-                      <TabsTrigger value="preview">Live Page Preview</TabsTrigger>
-                      <TabsTrigger value="settings">PDF &amp; Watermark</TabsTrigger>
+                      <TabsTrigger value="preview">
+                        Live Page Preview
+                      </TabsTrigger>
+                      <TabsTrigger value="settings">
+                        PDF &amp; Watermark
+                      </TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="preview" className="mt-4">
@@ -573,7 +595,9 @@ export default function ImageToPdf() {
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="fit">Auto-Fit (Full Width)</SelectItem>
+                              <SelectItem value="fit">
+                                Auto-Fit (Full Width)
+                              </SelectItem>
                               <SelectItem value="a4">A4 (Standard)</SelectItem>
                               <SelectItem value="letter">US Letter</SelectItem>
                               <SelectItem value="legal">US Legal</SelectItem>
@@ -599,9 +623,13 @@ export default function ImageToPdf() {
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="auto">Auto (Match Image)</SelectItem>
+                              <SelectItem value="auto">
+                                Auto (Match Image)
+                              </SelectItem>
                               <SelectItem value="portrait">Portrait</SelectItem>
-                              <SelectItem value="landscape">Landscape</SelectItem>
+                              <SelectItem value="landscape">
+                                Landscape
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
@@ -616,7 +644,8 @@ export default function ImageToPdf() {
                           Fill Frame · Center Crop
                         </div>
                         <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                          Every image fills the printable area proportionally. Extra edges are cropped; images are never stretched.
+                          Every image fills the printable area proportionally.
+                          Extra edges are cropped; images are never stretched.
                         </p>
                       </div>
 
@@ -638,7 +667,9 @@ export default function ImageToPdf() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="ocean">Ocean Light</SelectItem>
-                            <SelectItem value="midnight">Midnight Navy</SelectItem>
+                            <SelectItem value="midnight">
+                              Midnight Navy
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -723,7 +754,9 @@ export default function ImageToPdf() {
                             min={10}
                             max={45}
                             step={1}
-                            value={[Math.round(settings.watermarkOpacity * 100)]}
+                            value={[
+                              Math.round(settings.watermarkOpacity * 100),
+                            ]}
                             onValueChange={([val]) =>
                               setSettings((s) => ({
                                 ...s,
@@ -767,18 +800,17 @@ export default function ImageToPdf() {
                       size="lg"
                       disabled={pages.length === 0 || isGenerating}
                       onClick={() => void handleGenerate("download")}
-                      className="w-full h-11 bg-gradient-to-r from-blue-600 via-blue-600 to-cyan-500 text-white font-semibold shadow-md shadow-blue-500/20 hover:opacity-95"
+                      className="w-full h-11 bg-linear-to-r from-blue-600 via-blue-600 to-cyan-500 text-white font-semibold shadow-md shadow-blue-500/20 hover:opacity-95"
                     >
                       {isGenerating ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Building Branded PDF...
+                          Downloading PDF...
                         </>
                       ) : (
                         <>
                           <Download className="h-4 w-4" />
-                          Generate &amp; Download PDF ({pages.length}{" "}
-                          {pages.length === 1 ? "Page" : "Pages"})
+                          Download PDF
                         </>
                       )}
                     </Button>
@@ -796,8 +828,12 @@ export default function ImageToPdf() {
 
                     {lastResult && (
                       <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-                        Last export: <span className="font-semibold">{lastResult.fileName}</span> •{" "}
-                        {lastResult.pageCount} pages • {formatSize(lastResult.sizeBytes)}
+                        Last export:{" "}
+                        <span className="font-semibold">
+                          {lastResult.fileName}
+                        </span>{" "}
+                        • {lastResult.pageCount} pages •{" "}
+                        {formatSize(lastResult.sizeBytes)}
                       </p>
                     )}
                   </div>
@@ -825,7 +861,8 @@ export default function ImageToPdf() {
               Generated PDF Preview — {lastResult?.fileName}
             </DialogTitle>
             <DialogDescription>
-              Verify each titled page, Digital Tools header/footer branding, and ownership watermark before downloading.
+              Verify each titled page, Digital Tools header/footer branding, and
+              ownership watermark before downloading.
             </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
@@ -844,7 +881,7 @@ export default function ImageToPdf() {
                 onClick={() =>
                   triggerPdfDownload(lastResult.bytes, lastResult.fileName)
                 }
-                className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white"
+                className="bg-linear-to-r from-blue-600 to-cyan-500 text-white"
               >
                 <Download className="h-4 w-4" />
                 Download {lastResult.fileName}

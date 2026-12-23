@@ -22,6 +22,12 @@ import {
 import { getApiErrorMessage } from "@/lib/apiError";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { formatMessage } from "@/i18n/types";
+import {
+  FadeInView,
+  HoverLift,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 import { formatBdt, formatShortDate } from "../utils/money";
 import { HisablyShell } from "../components/HisablyShell";
 import {
@@ -292,14 +298,17 @@ export function DebtListView({ direction }: DebtListViewProps) {
         ) : (
           <div className="min-w-0 space-y-3">
             {/* Mobile / Tablet Card View */}
-            <div className="grid gap-3 lg:hidden">
+            <StaggerContainer
+              immediate
+              staggerDelay={0.04}
+              className="grid gap-3 lg:hidden"
+            >
               {items.map((item) => {
                 const isArchivedNote = item.note_info?.status === "ARCHIVED";
                 return (
-                  <Card
-                    key={item.id}
-                    className="min-w-0 border-border bg-card py-4"
-                  >
+                  <StaggerItem key={item.id} y={8}>
+                    <HoverLift y={-2} scale={1.005}>
+                      <Card className="min-w-0 border-border bg-card py-4 transition-colors hover:border-primary/30">
                     <CardContent className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -414,13 +423,16 @@ export function DebtListView({ direction }: DebtListViewProps) {
                         </div>
                       </div>
                     </CardContent>
-                  </Card>
+                      </Card>
+                    </HoverLift>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </StaggerContainer>
 
             {/* Desktop Table View */}
-            <Card className="hidden min-w-0 border-border bg-card overflow-hidden py-0 lg:block">
+            <FadeInView delay={0.05}>
+              <Card className="hidden min-w-0 border-border bg-card overflow-hidden py-0 lg:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -543,6 +555,7 @@ export function DebtListView({ direction }: DebtListViewProps) {
                 </TableBody>
               </Table>
             </Card>
+            </FadeInView>
 
             {meta && (meta.totalPages || 1) > 1 && (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">

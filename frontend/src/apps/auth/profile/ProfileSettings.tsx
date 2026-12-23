@@ -25,8 +25,13 @@ import {
   useUploadProfilePictureMutation,
 } from "@/features/auth";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { motion } from "framer-motion";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { formatMessage } from "@/i18n/types";
+import {
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 import {
   Card,
   CardContent,
@@ -285,7 +290,8 @@ export function ProfileSettings() {
   const avatarSrc = previewUrl || user?.profile_picture || "";
 
   return (
-    <div className="space-y-6">
+    <StaggerContainer immediate className="space-y-6">
+      <StaggerItem>
       {/* Identity Overview + Profile Picture Uploader */}
       <Card className="border-border bg-card">
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -303,8 +309,10 @@ export function ProfileSettings() {
                   (user?.name?.charAt(0) || "U").toUpperCase()
                 )}
               </div>
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.12 }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingAvatar}
                 title="Change profile picture"
@@ -316,7 +324,7 @@ export function ProfileSettings() {
                 ) : (
                   <Camera className="h-3.5 w-3.5" />
                 )}
-              </button>
+              </motion.button>
             </div>
 
             <div className="min-w-0">
@@ -374,7 +382,9 @@ export function ProfileSettings() {
           </div>
         </CardHeader>
       </Card>
+      </StaggerItem>
 
+      <StaggerItem>
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Profile Form */}
         <Card className="border-border bg-card">
@@ -712,6 +722,7 @@ export function ProfileSettings() {
           </Card>
         )}
       </div>
-    </div>
+      </StaggerItem>
+    </StaggerContainer>
   );
 }

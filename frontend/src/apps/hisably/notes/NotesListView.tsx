@@ -22,6 +22,11 @@ import {
 import { getApiErrorMessage } from "@/lib/apiError";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { formatMessage } from "@/i18n/types";
+import {
+  HoverLift,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 import { formatBdt } from "../utils/money";
 import { HisablyShell } from "../components/HisablyShell";
 import { NoteStatusBadge } from "../components/StatusBadge";
@@ -166,12 +171,15 @@ export default function NotesListView() {
             </div>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerContainer
+            immediate
+            staggerDelay={0.05}
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {notes.map((note) => (
-              <Card
-                key={note.id}
-                className="flex flex-col justify-between border-border bg-card"
-              >
+              <StaggerItem key={note.id} y={12}>
+                <HoverLift y={-3} scale={1.01} className="h-full">
+                  <Card className="flex h-full flex-col justify-between border-border bg-card transition-colors hover:border-primary/30">
                 <CardHeader className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -268,9 +276,11 @@ export default function NotesListView() {
                     </Link>
                   </Button>
                 </CardFooter>
-              </Card>
+                  </Card>
+                </HoverLift>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         )}
 
         {meta && (meta.totalPages || 1) > 1 && (

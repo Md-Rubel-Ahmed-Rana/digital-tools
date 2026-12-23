@@ -2,6 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  FadeInView,
+  MOTION_EASE,
+} from "@/components/motion/MotionPrimitives";
 import {
   ArrowRight,
   AudioWaveform,
@@ -82,7 +87,7 @@ export function ToolsDirectory() {
     <section id="tools" className="bg-slate-50 py-20 dark:bg-[#060f1e]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Header */}
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <FadeInView className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <Badge className="bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-100 dark:bg-blue-950/80 dark:text-cyan-300 dark:border-blue-800">
               {t.home.toolsBadge}
@@ -106,7 +111,7 @@ export function ToolsDirectory() {
               aria-label="Search digital tools"
             />
           </div>
-        </div>
+        </FadeInView>
 
         {/* Category Filter Tabs */}
         <Tabs
@@ -135,106 +140,125 @@ export function ToolsDirectory() {
             </p>
           </Card>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredTools.map((tool) => {
-              const Icon = ICON_MAP[tool.iconName];
-              const isLive = tool.status === "live";
+          <motion.div
+            layout
+            className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+          >
+            <AnimatePresence mode="popLayout">
+              {filteredTools.map((tool, index) => {
+                const Icon = ICON_MAP[tool.iconName];
+                const isLive = tool.status === "live";
 
-              return (
-                <Card
-                  key={tool.id}
-                  className={`group flex flex-col justify-between transition-all duration-200 ${
-                    isLive
-                      ? "border-blue-300 bg-white shadow-md shadow-blue-500/10 ring-1 ring-blue-500/20 hover:-translate-y-1 hover:shadow-xl dark:border-cyan-500/50 dark:bg-slate-900/90 dark:ring-cyan-500/20"
-                      : "border-slate-200/90 bg-white/90 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-slate-700"
-                  }`}
-                >
-                  <CardHeader className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-xl ${
-                          isLive
-                            ? "bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm"
-                            : "bg-slate-100 text-slate-700 group-hover:bg-blue-50 group-hover:text-blue-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-slate-700 dark:group-hover:text-cyan-300"
-                        }`}
-                      >
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className="border-slate-200 text-[11px] text-slate-500 dark:border-slate-700 dark:text-slate-400"
-                        >
-                          {t.home.categories[tool.category]}
-                        </Badge>
-                        {isLive ? (
-                          <Badge className="bg-emerald-500/15 text-emerald-700 border border-emerald-300 font-semibold dark:text-emerald-300 dark:border-emerald-700">
-                            {t.home.liveBadge}
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="secondary"
-                            className="bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
-                          >
-                            <Clock className="mr-1 h-3 w-3" />
-                            {t.home.soonBadge}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                    <CardTitle className="text-xl font-bold text-slate-900 dark:text-white">
-                      {tool.name}
-                    </CardTitle>
-                  </CardHeader>
-
-                  <CardContent className="space-y-4">
-                    <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                      {tool.shortDesc}
-                    </p>
-                    <ul className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-                      {tool.highlights.map((h) => (
-                        <li
-                          key={h}
-                          className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300"
-                        >
-                          <Check
-                            className={`h-3.5 w-3.5 shrink-0 ${
+                return (
+                  <motion.div
+                    key={tool.id}
+                    layout
+                    initial={{ opacity: 0, y: 18, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.94 }}
+                    whileHover={{ y: -5 }}
+                    transition={{
+                      duration: 0.32,
+                      delay: Math.min(index * 0.04, 0.25),
+                      ease: MOTION_EASE,
+                    }}
+                    className="h-full"
+                  >
+                    <Card
+                      className={`group flex h-full flex-col justify-between transition-shadow duration-200 ${
+                        isLive
+                          ? "border-blue-300 bg-white shadow-md shadow-blue-500/10 ring-1 ring-blue-500/20 hover:shadow-xl dark:border-cyan-500/50 dark:bg-slate-900/90 dark:ring-cyan-500/20"
+                          : "border-slate-200/90 bg-white/90 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-slate-700"
+                      }`}
+                    >
+                      <CardHeader className="space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div
+                            className={`flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 ${
                               isLive
-                                ? "text-cyan-600 dark:text-cyan-400"
-                                : "text-slate-400 dark:text-slate-500"
+                                ? "bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm"
+                                : "bg-slate-100 text-slate-700 group-hover:bg-blue-50 group-hover:text-blue-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-slate-700 dark:group-hover:text-cyan-300"
                             }`}
-                          />
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
+                          >
+                            <Icon className="h-6 w-6" />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className="border-slate-200 text-[11px] text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                            >
+                              {t.home.categories[tool.category]}
+                            </Badge>
+                            {isLive ? (
+                              <Badge className="bg-emerald-500/15 text-emerald-700 border border-emerald-300 font-semibold dark:text-emerald-300 dark:border-emerald-700">
+                                {t.home.liveBadge}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="secondary"
+                                className="bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                              >
+                                <Clock className="mr-1 h-3 w-3" />
+                                {t.home.soonBadge}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <CardTitle className="text-xl font-bold text-slate-900 dark:text-white">
+                          {tool.name}
+                        </CardTitle>
+                      </CardHeader>
 
-                  <CardFooter className="pt-2">
-                    {isLive ? (
-                      <Button
-                        asChild
-                        className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold hover:opacity-95"
-                      >
-                        <Link href={tool.href}>
-                          {formatMessage(t.home.openTool, { name: tool.name })}
-                          <ArrowRight className="h-4 w-4" />
-                        </Link>
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        disabled
-                        className="w-full border-slate-200 text-slate-400 dark:border-slate-800 dark:text-slate-500"
-                      >
-                        {t.home.inRoadmap}
-                      </Button>
-                    )}
-                  </CardFooter>
-                </Card>
-              );
-            })}
-          </div>
+                      <CardContent className="space-y-4">
+                        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                          {tool.shortDesc}
+                        </p>
+                        <ul className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+                          {tool.highlights.map((h) => (
+                            <li
+                              key={h}
+                              className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300"
+                            >
+                              <Check
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                  isLive
+                                    ? "text-cyan-600 dark:text-cyan-400"
+                                    : "text-slate-400 dark:text-slate-500"
+                                }`}
+                              />
+                              <span>{h}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </CardContent>
+
+                      <CardFooter className="pt-2">
+                        {isLive ? (
+                          <Button
+                            asChild
+                            className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold hover:opacity-95"
+                          >
+                            <Link href={tool.href}>
+                              {formatMessage(t.home.openTool, { name: tool.name })}
+                              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                            </Link>
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            disabled
+                            className="w-full border-slate-200 text-slate-400 dark:border-slate-800 dark:text-slate-500"
+                          >
+                            {t.home.inRoadmap}
+                          </Button>
+                        )}
+                      </CardFooter>
+                    </Card>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
         )}
       </div>
     </section>

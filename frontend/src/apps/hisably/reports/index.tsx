@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Download, Info, Users } from "lucide-react";
 import { useGetHisablyDashboardQuery } from "@/features/hisably";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { FadeInView } from "@/components/motion/MotionPrimitives";
 import { formatBdt, roundTaka } from "../utils/money";
 import { HisablyShell } from "../components/HisablyShell";
 import { SummaryCards } from "../components/SummaryCards";
@@ -138,15 +139,18 @@ export default function HisablyReportsView() {
           <>
             <SummaryCards summary={dashboard.summary} />
 
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertDescription>
-                {t.hisably.reports.separateNotice}
-              </AlertDescription>
-            </Alert>
+            <FadeInView delay={0.06}>
+              <Alert>
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  {t.hisably.reports.separateNotice}
+                </AlertDescription>
+              </Alert>
+            </FadeInView>
 
             {/* Per-person breakdown */}
-            <Card className="min-w-0 border-border bg-card overflow-hidden">
+            <FadeInView delay={0.1}>
+              <Card className="min-w-0 border-border bg-card overflow-hidden">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Users className="h-4 w-4 text-primary" />
@@ -266,9 +270,11 @@ export default function HisablyReportsView() {
                 )}
               </CardContent>
             </Card>
+            </FadeInView>
 
             {/* Per-note breakdown */}
-            <Card className="min-w-0 border-border bg-card overflow-hidden">
+            <FadeInView delay={0.14}>
+              <Card className="min-w-0 border-border bg-card overflow-hidden">
               <CardHeader>
                 <CardTitle className="text-base">
                   {t.hisably.reports.noteSummaryTitle}
@@ -370,6 +376,7 @@ export default function HisablyReportsView() {
                 )}
               </CardContent>
             </Card>
+            </FadeInView>
           </>
         )}
       </div>
